@@ -25,16 +25,11 @@ class RoomController extends Controller
             'data'    => new RoomResource($room)
         ], 201);
     }
-
-
     public function show($id)
     {
         $room = $this->roomRepository->findWithDetails($id);
-
         return new RoomResource($room);
     }
-
-
     public function destroy($id)
     {
         $this->roomRepository->delete($id);

@@ -24,6 +24,11 @@ class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Interfaces\RoomRepositoryInterface::class,
             \App\Repositories\RoomRepository::class
         );
+        //customer
+        $this->app->bind(
+            \App\Repositories\Interfaces\CustomerRepositoryInterface::class,
+            \App\Repositories\CustomerRepository::class
+        );
     }
 
     /**

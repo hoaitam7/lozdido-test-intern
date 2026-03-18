@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\CustomerController;
 
 /*
 |--------------------------------------------------------------------------
@@ -32,4 +33,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/rooms/{id}', [RoomController::class, 'show']);
     Route::post('/rooms', [RoomController::class, 'store']);
     Route::delete('/rooms/{id}', [RoomController::class, 'destroy']);
+
+    //Customer routes
+    Route::post('/customers', [CustomerController::class, 'store']);
 });
