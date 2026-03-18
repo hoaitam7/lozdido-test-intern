@@ -13,7 +13,7 @@ class StorePriceItemRequest extends FormRequest
      */
     public function authorize()
     {
-        return false;
+        return true;
     }
 
     /**
@@ -24,7 +24,8 @@ class StorePriceItemRequest extends FormRequest
     public function rules()
     {
         return [
-            //
+            'name'  => 'required|string|max:100|unique:price_items,name',
+            'price' => 'required|numeric|min:0',
         ];
     }
 }

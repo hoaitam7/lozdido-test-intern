@@ -29,6 +29,11 @@ class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Interfaces\CustomerRepositoryInterface::class,
             \App\Repositories\CustomerRepository::class
         );
+        //price item
+        $this->app->bind(
+            \App\Repositories\Interfaces\PriceItemRepositoryInterface::class,
+            \App\Repositories\PriceItemRepository::class
+        );
     }
 
     /**

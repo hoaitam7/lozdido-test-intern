@@ -30,8 +30,7 @@ class StoreCustomerRequest extends FormRequest
             'room_id' => [
                 'required',
                 Rule::exists('rooms', 'id')->where(function ($query) {
-                    $query->whereNull('deleted_at') //phòng xóa mềm
-                        ->where('status', 'available'); // chỉ trống mới dc thuê
+                    $query->where('status', 'available'); // chỉ trống mới dc thuê
                 }),
             ],
         ];

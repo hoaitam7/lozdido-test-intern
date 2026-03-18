@@ -19,13 +19,17 @@ class RoomRepository implements RoomRepositoryInterface
         if (!empty($data['price_items'])) {
             $room->priceItems()->attach($data['price_items']);
         }
-
         return $room->load('priceItems');
     }
 
     public function delete(int $id)
     {
         $room = Room::findOrFail($id);
-        return $room->delete();
+        if ($room->status === 'deleted') {
+            return false;
+        }
+        return $room->update([
+            'status' => 'deleted'
+        ]);
     }
 }

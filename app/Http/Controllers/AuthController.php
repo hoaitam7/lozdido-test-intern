@@ -48,13 +48,4 @@ class AuthController extends Controller
             ]
         ], 200);
     }
-
-    public function me(Request $request)
-    {
-        $user = $request->user();
-        return response()->json([
-            'message' => 'Lấy thông tin tài khoản user hiện tại',
-            'data'    => new UserResource($user)
-        ], 200);
-    }
 }

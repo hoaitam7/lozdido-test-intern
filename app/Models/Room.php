@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Room extends Model
 {
-    use SoftDeletes;
 
     protected $fillable = ['name', 'price', 'status'];
 

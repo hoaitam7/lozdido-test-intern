@@ -32,8 +32,15 @@ class RoomController extends Controller
     }
     public function destroy($id)
     {
-        $this->roomRepository->delete($id);
+        $result =  $this->roomRepository->delete($id);
+        if ($result === false) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Phòng này đã được xóa trước đó hoặc không khả dụng.'
+            ], 400); //bad request
+        }
         return response()->json([
+            'success' => true,
             'message' => 'Xóa phòng thành công (Soft Delete)'
         ], 200);
     }

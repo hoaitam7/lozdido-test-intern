@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\PriceItemController;
 
 /*
 |--------------------------------------------------------------------------
@@ -26,9 +27,6 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
-    // Route check thông tin cá nhân
-    Route::get('/me', [AuthController::class, 'me']);
-
     //Room routes
     Route::get('/rooms/{id}', [RoomController::class, 'show']);
     Route::post('/rooms', [RoomController::class, 'store']);
@@ -36,4 +34,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     //Customer routes
     Route::post('/customers', [CustomerController::class, 'store']);
+
+    // PriceItem routes
+    Route::post('/price-items', [PriceItemController::class, 'store']);
+    Route::delete('/price-items/{id}', [PriceItemController::class, 'destroy']);
 });
