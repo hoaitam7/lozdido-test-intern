@@ -14,16 +14,12 @@ class CustomerRepository implements CustomerRepositoryInterface
     {
         $room = Room::find($data['room_id']);
 
-        if (!$room || $room->status !== 'available') {
+        if (!$room || $room->status !== Room::STATUS_AVAILABLE) {
             return false;
         }
-
-        // 2. Dùng Transaction để đảm bảo: Hoặc cả hai cùng thành công, hoặc không có gì thay đổi
         return DB::transaction(function () use ($data, $room) {
             $customer = Customer::create($data);
-
-            $room->update(['status' => 'occupied']);
-
+            $room->update(['status' => Room::STATUS_OCCUPIED]);
             return $customer;
         });
     }

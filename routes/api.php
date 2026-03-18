@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     //Room routes
     Route::get('/rooms/{id}', [RoomController::class, 'show']);
     Route::post('/rooms', [RoomController::class, 'store']);
+    Route::post('/rooms/{id}/price-items', [RoomController::class, 'assignPriceItems']);
     Route::delete('/rooms/{id}', [RoomController::class, 'destroy']);
 
     //Customer routes

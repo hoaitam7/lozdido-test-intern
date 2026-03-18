@@ -9,9 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Room extends Model
 {
+    public const STATUS_AVAILABLE = 'available';
+    public const STATUS_OCCUPIED = 'occupied';
+    public const STATUS_MAINTENANCE = 'maintenance';
+    public const STATUS_DELETED = 'deleted';
 
     protected $fillable = ['name', 'price', 'status'];
-
 
     // 1 room has many customers
     public function customers()

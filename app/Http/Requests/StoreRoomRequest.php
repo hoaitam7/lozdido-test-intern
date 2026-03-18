@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Room;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRoomRequest extends FormRequest
 {
@@ -26,7 +28,12 @@ class StoreRoomRequest extends FormRequest
         return [
             'name' => 'required|string|max:100',
             'price' => 'required|numeric|min:0',
-            'status' => 'required|in:available,occupied,maintenance,deleted',
+            'status' => ['required', Rule::in([
+                Room::STATUS_AVAILABLE,
+                Room::STATUS_OCCUPIED,
+                Room::STATUS_MAINTENANCE,
+                Room::STATUS_DELETED,
+            ])],
             'price_items' => 'nullable|array',
             'price_items.*' => 'exists:price_items,id',
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Room;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,7 +31,7 @@ class StoreCustomerRequest extends FormRequest
             'room_id' => [
                 'required',
                 Rule::exists('rooms', 'id')->where(function ($query) {
-                    $query->where('status', 'available'); // chỉ trống mới dc thuê
+                    $query->where('status', Room::STATUS_AVAILABLE); // chỉ trống mới dc thuê
                 }),
             ],
         ];

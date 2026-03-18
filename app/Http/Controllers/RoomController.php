@@ -30,6 +30,30 @@ class RoomController extends Controller
         $room = $this->roomRepository->findWithDetails($id);
         return new RoomResource($room);
     }
+
+    public function assignPriceItems(Request $request, $id)
+    {
+        $data = $request->validate([
+            'price_items' => 'required|array|min:1',
+            'price_items.*' => 'exists:price_items,id',
+        ]);
+        $room = $this->roomRepository->assignPriceItems($id, $data['price_items']);
+        if (is_null($room)) {
+            return response()->json([
+                'message' => 'Không thể gán price item cho phòng đã bị xóa.',
+            ], 400);
+        }
+        if ($room === false) {
+            return response()->json([
+                'message' => 'Chỉ được gán price item khi phòng đang cho thuê.',
+            ], 400);
+        }
+        return response()->json([
+            'message' => 'Gán price items cho phòng thành công',
+            'data' => new RoomResource($room)
+        ], 200);
+    }
+
     public function destroy($id)
     {
         $result =  $this->roomRepository->delete($id);

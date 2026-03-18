@@ -17,7 +17,6 @@ class CreateRoomPriceItemTable extends Migration
             $table->id();
             $table->foreignId('room_id')->constrained()->onDelete('cascade');
             $table->foreignId('price_item_id')->constrained()->onDelete('cascade');
-            // Đảm bảo một phòng không bị gán trùng một loại dịch vụ nhiều lần
             $table->unique(['room_id', 'price_item_id'], 'room_price_item_unique');
             $table->timestamps();
         });

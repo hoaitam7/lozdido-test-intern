@@ -22,14 +22,34 @@ class RoomRepository implements RoomRepositoryInterface
         return $room->load('priceItems');
     }
 
+    public function assignPriceItems(int $id, array $priceItemIds)
+    {
+        $room = Room::findOrFail($id);
+
+        if ($room->status === Room::STATUS_DELETED) {
+            return null;
+        }
+
+        // Chỉ cho phép gán khi trạng thái là "cho thuê" (occupied)
+        if ($room->status !== Room::STATUS_OCCUPIED) {
+            return false;
+        }
+
+        if (!empty($priceItemIds)) {
+            $room->priceItems()->syncWithoutDetaching($priceItemIds);
+        }
+        return $room->load('priceItems');
+    }
+
     public function delete(int $id)
     {
         $room = Room::findOrFail($id);
-        if ($room->status === 'deleted') {
+        if ($room->status === Room::STATUS_DELETED) {
             return false;
         }
-        return $room->update([
-            'status' => 'deleted'
+        $room->update([
+            'status' => Room::STATUS_DELETED
         ]);
+        return true;
     }
 }
