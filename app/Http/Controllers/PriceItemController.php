@@ -25,6 +25,15 @@ class PriceItemController extends Controller
         ], 201);
     }
 
+    public function index()
+    {
+        $priceItems = $this->priceItemRepository->all();
+        return response()->json([
+            'message' => 'Danh sách dịch vụ',
+            'data' => PriceItemResource::collection($priceItems)
+        ], 200);
+    }
+
     public function destroy($id)
     {
         $result = $this->priceItemRepository->delete($id);

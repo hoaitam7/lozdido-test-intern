@@ -30,7 +30,6 @@ class RoomRepository implements RoomRepositoryInterface
             return null;
         }
 
-        // Chỉ cho phép gán khi trạng thái là "cho thuê" (occupied)
         if ($room->status !== Room::STATUS_OCCUPIED) {
             return false;
         }
@@ -38,6 +37,25 @@ class RoomRepository implements RoomRepositoryInterface
         if (!empty($priceItemIds)) {
             $room->priceItems()->syncWithoutDetaching($priceItemIds);
         }
+        return $room->load('priceItems');
+    }
+
+    public function removePriceItems(int $id, array $priceItemIds)
+    {
+        $room = Room::findOrFail($id);
+
+        if ($room->status === Room::STATUS_DELETED) {
+            return null;
+        }
+
+        if ($room->status !== Room::STATUS_OCCUPIED) {
+            return false;
+        }
+
+        if (!empty($priceItemIds)) {
+            $room->priceItems()->detach($priceItemIds);
+        }
+
         return $room->load('priceItems');
     }
 

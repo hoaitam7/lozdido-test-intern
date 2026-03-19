@@ -11,6 +11,12 @@ class PriceItemRepository implements PriceItemRepositoryInterface
     {
         return PriceItem::create($data);
     }
+
+    public function all()
+    {
+        return PriceItem::all();
+    }
+
     public function delete(int $id)
     {
         $priceItem = PriceItem::findOrFail($id);

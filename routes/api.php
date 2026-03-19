@@ -31,12 +31,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/rooms/{id}', [RoomController::class, 'show']);
     Route::post('/rooms', [RoomController::class, 'store']);
     Route::post('/rooms/{id}/price-items', [RoomController::class, 'assignPriceItems']);
+    Route::delete('/rooms/{id}/price-items', [RoomController::class, 'removePriceItems']);
     Route::delete('/rooms/{id}', [RoomController::class, 'destroy']);
 
     //Customer routes
     Route::post('/customers', [CustomerController::class, 'store']);
 
-    // PriceItem routes
+    //PriceItem routes
+    Route::get('/price-items', [PriceItemController::class, 'index']);
     Route::post('/price-items', [PriceItemController::class, 'store']);
     Route::delete('/price-items/{id}', [PriceItemController::class, 'destroy']);
 });

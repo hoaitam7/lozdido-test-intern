@@ -54,6 +54,31 @@ class RoomController extends Controller
         ], 200);
     }
 
+    public function removePriceItems(Request $request, $id)
+    {
+        $data = $request->validate([
+            'price_items' => 'required|array|min:1',
+            'price_items.*' => 'exists:price_items,id',
+        ]);
+
+        $room = $this->roomRepository->removePriceItems($id, $data['price_items']);
+        if (is_null($room)) {
+            return response()->json([
+                'message' => 'Không thể gỡ price item cho phòng đã bị xóa.',
+            ], 400);
+        }
+        if ($room === false) {
+            return response()->json([
+                'message' => 'Chỉ được gỡ price item khi phòng đang cho thuê.',
+            ], 400);
+        }
+
+        return response()->json([
+            'message' => 'Gỡ price items khỏi phòng thành công',
+            'data' => new RoomResource($room)
+        ], 200);
+    }
+
     public function destroy($id)
     {
         $result =  $this->roomRepository->delete($id);
