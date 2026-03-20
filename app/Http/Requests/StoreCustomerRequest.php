@@ -27,11 +27,15 @@ class StoreCustomerRequest extends FormRequest
     {
         return [
             'name'    => 'required|string|max:100',
-            'phone'   => 'required|string|min:10|max:11|unique:customers,phone',
+            'phone' => [
+                'required',
+                'regex:/^0\d{9,10}$/',
+                'unique:customers,phone'
+            ],
             'room_id' => [
                 'required',
                 Rule::exists('rooms', 'id')->where(function ($query) {
-                    $query->where('status', Room::STATUS_AVAILABLE); // chỉ trống mới dc thuê
+                    $query->where('status', Room::STATUS_AVAILABLE, Room::STATUS_OCCUPIED, Room::STATUS_MAINTENANCE);
                 }),
             ],
         ];

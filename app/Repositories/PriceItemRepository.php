@@ -19,11 +19,11 @@ class PriceItemRepository implements PriceItemRepositoryInterface
 
     public function delete(int $id)
     {
-        $priceItem = PriceItem::findOrFail($id);
-        $isUsed = $priceItem->rooms()->exists();
-        if ($isUsed) {
-            return false; // Không thể xóa nếu dịch vụ đang được sử dụng
+        $priceItem = PriceItem::where('id', $id)->first();
+        if (!$priceItem) {
+            return null;
         }
+        $priceItem->rooms()->detach();
         return $priceItem->delete();
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\PriceItemController;
+use App\Models\Room;
 
 /*
 |--------------------------------------------------------------------------
@@ -26,19 +27,24 @@ use App\Http\Controllers\PriceItemController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+Route::get('/rooms/{id}', [RoomController::class, 'show'])->where('id', '[0-9]+');
+
 Route::middleware('auth:sanctum')->group(function () {
     //Room routes
-    Route::get('/rooms/{id}', [RoomController::class, 'show']);
-    Route::post('/rooms', [RoomController::class, 'store']);
-    Route::post('/rooms/{id}/price-items', [RoomController::class, 'assignPriceItems']);
-    Route::delete('/rooms/{id}/price-items', [RoomController::class, 'removePriceItems']);
-    Route::delete('/rooms/{id}', [RoomController::class, 'destroy']);
+    Route::prefix('rooms')->group(function () {
+        Route::post('', [RoomController::class, 'store']);
+        Route::post('{id}/price-items', [RoomController::class, 'assignPriceItems'])->where('id', '[0-9]+');
+        Route::delete('{id}/price-items', [RoomController::class, 'removePriceItems'])->where('id', '[0-9]+');
+        Route::delete('{id}', [RoomController::class, 'destroy'])->where('id', '[0-9]+');
+    });
 
     //Customer routes
     Route::post('/customers', [CustomerController::class, 'store']);
 
     //PriceItem routes
-    Route::get('/price-items', [PriceItemController::class, 'index']);
-    Route::post('/price-items', [PriceItemController::class, 'store']);
-    Route::delete('/price-items/{id}', [PriceItemController::class, 'destroy']);
+    Route::prefix('price-items')->group(function () {
+        Route::get('', [PriceItemController::class, 'index']);
+        Route::post('', [PriceItemController::class, 'store']);
+        Route::delete('{id}', [PriceItemController::class, 'destroy'])->where('id', '[0-9]+');
+    });
 });

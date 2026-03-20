@@ -28,4 +28,14 @@ class LoginRequest extends FormRequest
             'password' => 'required|string|min:6',
         ];
     }
+    public function messages()
+    {
+        return [
+            'email.required' => 'Email là trường bắt buộc.',
+            'email.email' => 'Email không hợp lệ.',
+            'password.required' => 'Mật khẩu là trường bắt buộc.',
+            'password.string' => 'Mật khẩu phải là chuỗi ký tự.',
+            'password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
+        ];
+    }
 }

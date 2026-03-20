@@ -14,4 +14,8 @@ class Customer extends Model
     {
         return $this->belongsTo(Room::class);
     }
+    public function fortmatDate()
+    {
+        return $this->created_at->format('d-m-Y');
+    }
 }

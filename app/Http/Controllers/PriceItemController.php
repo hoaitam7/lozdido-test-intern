@@ -37,10 +37,10 @@ class PriceItemController extends Controller
     public function destroy($id)
     {
         $result = $this->priceItemRepository->delete($id);
-        if ($result === false) {
+        if ($result === null) {
             return response()->json([
                 'success' => false,
-                'message' => 'Không thể xóa dịch vụ.'
+                'message' => 'Không thể xóa dịch vụ hoặc dịch vụ không tồn tại.'
             ], 400);
         }
         return response()->json([

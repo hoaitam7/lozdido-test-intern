@@ -13,8 +13,8 @@ class CustomerRepository implements CustomerRepositoryInterface
     public function create(array $data)
     {
         $room = Room::find($data['room_id']);
-
-        if (!$room || $room->status !== Room::STATUS_AVAILABLE) {
+        //check customer có thể ở tối đa n người 1 room (note)
+        if (!$room) {
             return false;
         }
         return DB::transaction(function () use ($data, $room) {

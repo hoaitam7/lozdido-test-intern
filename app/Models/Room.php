@@ -16,6 +16,14 @@ class Room extends Model
 
     protected $fillable = ['name', 'price', 'status'];
 
+    protected $casts = [
+        'price' => 'decimal:2',
+    ];
+
+    protected $attributes = [
+        'status' => self::STATUS_AVAILABLE,
+    ];
+
     // 1 room has many customers
     public function customers()
     {
@@ -26,5 +34,13 @@ class Room extends Model
     public function priceItems()
     {
         return $this->belongsToMany(PriceItem::class, 'room_price_item');
+    }
+    public function formatPrice()
+    {
+        return number_format($this->price, 2) . ' VND';
+    }
+    public function fortmatDate()
+    {
+        return $this->created_at->format('d-m-Y');
     }
 }

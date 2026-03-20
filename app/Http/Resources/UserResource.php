@@ -17,7 +17,7 @@ class UserResource extends JsonResource
         return [
             'id'    => $this->id,
             'email' => $this->email,
-            'created_at' => $this->created_at->format('d-m-Y'),
+            'created_at' => $this->fortmatDate(),
         ];
     }
 }

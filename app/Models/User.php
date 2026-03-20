@@ -39,4 +39,9 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
+
+    public function fortmatDate()
+    {
+        return $this->created_at->format('d-m-Y');
+    }
 }

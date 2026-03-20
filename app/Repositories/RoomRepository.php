@@ -9,9 +9,9 @@ class RoomRepository implements RoomRepositoryInterface
 {
     public function findWithDetails(int $id)
     {
-        return Room::with(['customers', 'priceItems'])->findOrFail($id);
+        return Room::with(['customers', 'priceItems'])->where('id', $id)
+            ->where('status', '!=', Room::STATUS_DELETED)->first();
     }
-
     public function create(array $data)
     {
         $room = Room::create($data);

@@ -20,7 +20,7 @@ class CustomerResource extends JsonResource
             'phone'   => $this->phone,
             'room_id' => $this->room_id,
             'room_name'    => $this->room ? $this->room->name : null,
-            'created_at' => $this->created_at->format('Y-m-d'),
+            'created_at' => $this->fortmatDate(),
         ];
     }
 }

@@ -18,7 +18,8 @@ class PriceItemResource extends JsonResource
             'id'    => $this->id,
             'name'  => $this->name,
             'price' => $this->price,
-            'format_price' => number_format($this->price, 0, ',', '.') . ' VNĐ',
+            'format_price' => $this->formatPrice(),
+            'created_at' => $this->fortmatDate(),
         ];
     }
 }

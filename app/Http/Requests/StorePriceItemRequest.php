@@ -24,7 +24,7 @@ class StorePriceItemRequest extends FormRequest
     public function rules()
     {
         return [
-            'name'  => 'required|string|max:100|unique:price_items,name',
+            'name'  => 'required|string|max:100',
             'price' => 'required|numeric|min:0',
         ];
     }

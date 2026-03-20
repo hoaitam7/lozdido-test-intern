@@ -18,6 +18,7 @@ class RoomResource extends JsonResource
             'id'     => $this->id,
             'name'   => $this->name,
             'price'  => (float) $this->price,
+            'price_formatted' => $this->formatPrice(),
             'status' => $this->status,
             'customers' => $this->whenLoaded('customers', function () {
                 return $this->customers->map(function ($customer) {
@@ -33,12 +34,12 @@ class RoomResource extends JsonResource
                     return [
                         'id'    => $item->id,
                         'name'  => $item->name,
-                        'price' => (float) $item->price,
+                        'price' => $item->price,
                     ];
                 });
             }),
 
-            'created_at' => $this->created_at->format('d-m-Y'),
+            'created_at' => $this->fortmatDate(),
         ];
     }
 }

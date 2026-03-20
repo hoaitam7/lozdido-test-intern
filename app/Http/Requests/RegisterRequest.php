@@ -28,4 +28,16 @@ class RegisterRequest extends FormRequest
             'password' => 'required|string|min:3|max:255',
         ];
     }
+    public function messages()
+    {
+        return [
+            'email.required' => 'Email là bắt buộc',
+            'email.email' => 'Email không đúng định dạng',
+            'email.unique' => 'Email đã tồn tại',
+            'password.required' => 'Mật khẩu là bắt buộc',
+            'password.min' => 'Mật khẩu phải có ít nhất 3 ký tự',
+            'password.max' => 'Mật khẩu không được vượt quá 255 ký tự',
+
+        ];
+    }
 }
