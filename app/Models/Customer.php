@@ -9,6 +9,7 @@ class Customer extends Model
 {
     protected $fillable = ['room_id', 'name', 'phone'];
 
+
     // 1 customer belongs to 1 room
     public function room()
     {
