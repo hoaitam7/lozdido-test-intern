@@ -1,0 +1,52 @@
+name: Bug Report
+description: Báo cáo lỗi
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả lỗi
+      description: Lỗi xảy ra như thế nào? Bối cảnh gì?
+      placeholder: "Khi tôi làm X thì Y xảy ra..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Vào trang...
+        2. Nhấn...
+        3. Thấy lỗi...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      placeholder: "Kết quả mong muốn..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      placeholder: "Kết quả thực tế..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "🔴 Critical"
+        - "🟠 Major"
+        - "🟡 Minor"
+        - "🟢 Trivial"
+    validations:
+      required: true

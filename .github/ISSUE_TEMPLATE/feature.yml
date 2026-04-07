@@ -1,0 +1,41 @@
+name: Feature Request
+description: Đề xuất tính năng mới
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả tính năng
+      description: Tính năng này làm gì? Giải quyết vấn đề gì?
+      placeholder: "Khi người dùng... tôi muốn... để..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: tech_notes
+    attributes:
+      label: Tech Notes
+      description: API liên quan, hướng tiếp cận gợi ý (không bắt buộc)
+      placeholder: "..."
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - "🔴 High"
+        - "🟡 Medium"
+        - "🟢 Low"
+    validations:
+      required: true

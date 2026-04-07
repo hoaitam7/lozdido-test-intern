@@ -1,0 +1,36 @@
+name: DevOps / Infrastructure
+description: CI/CD, deployment, infrastructure, server config
+title: "[DevOps] "
+labels: ["devops"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả
+      description: Cần thay đổi/setup gì? Ảnh hưởng đến service/repo nào?
+      placeholder: |
+        - Repo: ...
+        - Service: docker / nginx / GitHub Actions...
+        - Mục tiêu: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Checklist
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+
+  - type: dropdown
+    id: env
+    attributes:
+      label: Target Environment
+      options:
+        - "Development"
+        - "Staging"
+        - "Production"
+        - "All"
+    validations:
+      required: true

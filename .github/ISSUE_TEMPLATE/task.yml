@@ -1,0 +1,51 @@
+name: Task
+description: Công việc thông thường / intern task
+title: "[Task] "
+labels: ["task"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả công việc
+      description: Cần làm gì? Mục tiêu là gì?
+    validations:
+      required: true
+
+  - type: input
+    id: module
+    attributes:
+      label: Module
+      placeholder: "VD: EmployerAdmin, HouseHolderDashboard, RenterDashboard..."
+
+  - type: dropdown
+    id: team
+    attributes:
+      label: Team
+      options:
+        - "Owner"
+        - "Renter"
+        - "Job"
+        - "BA"
+        - "QA"
+        - "DevOps"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      options:
+        - "🟢 Low"
+        - "🟡 Medium"
+        - "🔴 High"
+    validations:
+      required: true
+
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Checklist
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
