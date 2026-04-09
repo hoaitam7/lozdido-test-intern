@@ -28,7 +28,7 @@ class CreatePriceItemsTable extends Migration
             ['name' => 'Rác', 'price' => 30000],
         ];
         foreach ($Services as $service) {
-            factory(PriceItem::class)->create($service);
+            PriceItem::create($service);
         }
     }
     /**
