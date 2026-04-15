@@ -14,8 +14,8 @@ return [
     */
 
     'defaults' => [
-        'guard' => 'web',
-        'passwords' => 'users',
+        'guard' => 'api',
+        'passwords' => 'householders',
     ],
 
     /*
@@ -38,13 +38,13 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
-            'provider' => 'users',
+            'provider' => 'householders',
         ],
 
         'api' => [
-            'driver' => 'sanctum', //
-            'provider' => 'users',
-            'hash' => false,
+            'driver' => 'passport',
+            'provider' => 'householders',
+            // 'hash' => false,
         ],
     ],
 
@@ -66,15 +66,10 @@ return [
     */
 
     'providers' => [
-        'users' => [
+        'householders' => [
             'driver' => 'eloquent',
-            'model' => App\Models\User::class,
+            'model' => App\Models\Householder::class,
         ],
-
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
     ],
 
     /*
@@ -93,8 +88,8 @@ return [
     */
 
     'passwords' => [
-        'users' => [
-            'provider' => 'users',
+        'householders' => [
+            'provider' => 'householders',
             'table' => 'password_resets',
             'expire' => 60,
             'throttle' => 60,

@@ -24,20 +24,22 @@ class RegisterRequest extends FormRequest
     public function rules()
     {
         return [
-            'email'    => 'required|string|email|unique:users,email',
-            'password' => 'required|string|min:3|max:255',
+            'name'     => 'required|string|max:50',
+            'email'    => 'required|email|unique:householders,email',
+            'password' => 'required|string|min:6|confirmed',
+            'phone'    => 'nullable|string|max:20|regex:/^[0-9]{10,11}$/', //regex
         ];
     }
     public function messages()
     {
         return [
-            'email.required' => 'Email là bắt buộc',
-            'email.email' => 'Email không đúng định dạng',
-            'email.unique' => 'Email đã tồn tại',
-            'password.required' => 'Mật khẩu là bắt buộc',
-            'password.min' => 'Mật khẩu phải có ít nhất 3 ký tự',
-            'password.max' => 'Mật khẩu không được vượt quá 255 ký tự',
-
+            'name.required'     => 'Tên là trường bắt buộc.',
+            'email.required'    => 'Email là trường bắt buộc.',
+            'email.email'       => 'Email không hợp lệ.',
+            'email.unique'      => 'Email này đã được sử dụng.',
+            'password.required' => 'Mật khẩu là trường bắt buộc.',
+            'password.min'      => 'Mật khẩu phải có ít nhất 6 ký tự.',
+            'password.confirmed' => 'Xác nhận mật khẩu không khớp.',
         ];
     }
 }

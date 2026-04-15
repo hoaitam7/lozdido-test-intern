@@ -3,20 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends Model
 {
-    protected $fillable = ['room_id', 'name', 'phone'];
+    // use SoftDeletes;
 
+    // protected $table = 'customers';
 
-    // 1 customer belongs to 1 room
-    public function room()
-    {
-        return $this->belongsTo(Room::class);
-    }
-    public function fortmatDate()
-    {
-        return $this->created_at->format('d-m-Y');
-    }
+    // protected $fillable = ['householder_id', 'contract_id', 'room_id', 'full_name', 'phone', 'email', 'id_card', 'address', 'notes'];
+
+    // public function room()
+    // {
+    //     return $this->belongsTo(Room::class);
+    // }
 }

@@ -14,25 +14,20 @@ class RepositoryServiceProvider extends ServiceProvider
     public function register()
     {
 
-        //user
-        $this->app->bind(
-            \App\Repositories\Interfaces\UserRepositoryInterface::class,
-            \App\Repositories\UserRepository::class,
-        );
         //room
-        $this->app->bind(
-            \App\Repositories\Interfaces\RoomRepositoryInterface::class,
-            \App\Repositories\RoomRepository::class
-        );
+        // $this->app->bind(
+        //     \App\Repositories\Interfaces\RoomRepositoryInterface::class,
+        //     \App\Repositories\RoomRepository::class
+        // );
         //customer
+        // $this->app->bind(
+        //     \App\Repositories\Interfaces\CustomerRepositoryInterface::class,
+        //     \App\Repositories\CustomerRepository::class
+        // );
+
         $this->app->bind(
-            \App\Repositories\Interfaces\CustomerRepositoryInterface::class,
-            \App\Repositories\CustomerRepository::class
-        );
-        //price item
-        $this->app->bind(
-            \App\Repositories\Interfaces\PriceItemRepositoryInterface::class,
-            \App\Repositories\PriceItemRepository::class
+            \App\Repositories\Interfaces\HouseholderRepositoryInterface::class,
+            \App\Repositories\HouseholderRepository::class
         );
     }
 
