@@ -8,3 +8,4 @@
 - [Architecture](04-architecture.md)
 - [Sprint Plan](05-sprint-plan.md)
 - [Tasks](06-tasks.md)
+- [PR Template](pull_request_template.md)
