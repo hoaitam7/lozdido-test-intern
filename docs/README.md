@@ -2,9 +2,9 @@
 
 ## 📚 Documents
 
-- [Overview](docs/01-overview.md)
-- [Database](docs/02-database.md)
-- [Flow](docs/03-flow.md)
-- [Architecture](docs/04-architecture.md)
-- [Sprint Plan](docs/05-sprint-plan.md)
-- [Tasks](docs/06-tasks.md)
+- [Overview](01-overview.md)
+- [Database](02-database.md)
+- [Flow](03-flow.md)
+- [Architecture](04-architecture.md)
+- [Sprint Plan](05-sprint-plan.md)
+- [Tasks](06-tasks.md)
