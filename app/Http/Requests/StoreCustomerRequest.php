@@ -25,19 +25,19 @@ class StoreCustomerRequest extends FormRequest
      */
     public function rules()
     {
-        return [
-            'name'    => 'required|string|max:100',
-            'phone' => [
-                'required',
-                'regex:/^0\d{9,10}$/',
-                'unique:customers,phone'
-            ],
-            'room_id' => [
-                'required',
-                Rule::exists('rooms', 'id')->where(function ($query) {
-                    $query->where('status', Room::STATUS_AVAILABLE, Room::STATUS_OCCUPIED, Room::STATUS_MAINTENANCE);
-                }),
-            ],
-        ];
+        // return [
+        //     'name'    => 'required|string|max:100',
+        //     'phone' => [
+        //         'required',
+        //         'regex:/^0\d{9,10}$/',
+        //         'unique:customers,phone'
+        //     ],
+        //     'room_id' => [
+        //         'required',
+        //         Rule::exists('rooms', 'id')->where(function ($query) {
+        //             $query->where('status', Room::STATUS_AVAILABLE, Room::STATUS_OCCUPIED, Room::STATUS_MAINTENANCE);
+        //         }),
+        //     ],
+        // ];
     }
 }

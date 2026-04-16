@@ -2,8 +2,8 @@
 
 namespace App\Repositories\Interfaces;
 
-interface PriceItemRepositoryInterface
+interface HouseholderRepositoryInterface
 {
     public function create(array $data);
-    public function all();
+    public function findByEmail(string $email);
 }
