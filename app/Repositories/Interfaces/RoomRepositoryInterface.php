@@ -4,7 +4,15 @@ namespace App\Repositories\Interfaces;
 
 interface RoomRepositoryInterface
 {
-    // public function findWithDetails(int $id);
-    // public function create(array $data);
-    // public function delete(int $id);
+    public function getAll(int $householderId, ?int $blockId = null);
+
+    public function findById(int $id, int $householderId);
+
+    public function create(array $data, int $householderId);
+
+    public function createMany(int $blockId, array $rooms, int $householderId);
+
+    public function update(int $id, array $data, int $householderId);
+
+    public function delete(int $id, int $householderId);
 }
