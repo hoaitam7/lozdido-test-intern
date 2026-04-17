@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\SmartLockController;
 
 
 /*
@@ -25,6 +26,9 @@ Route::post('login', [AuthController::class, 'login']);
 Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
     Route::post('logout', [AuthController::class, 'logout']);
+
+    // Dùng tính năng khóa thông minh từ ttlock
+    Route::post('smartlock/{provider}/register-householder', [SmartLockController::class, 'registerHouseholder']);
 
     // Thêm các api về blocks 
     Route::prefix('blocks')->group(function () {

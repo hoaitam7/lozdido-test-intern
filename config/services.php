@@ -30,4 +30,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'ttlock' => [
+        'base_url' => env('TTLOCK_BASE_URL', 'https://euapi.ttlock.com'),
+        'client_id' => env('TTLOCK_CLIENT_ID'),
+        'client_secret' => env('TTLOCK_CLIENT_SECRET'),
+    ],
+
+    'tuya' => [
+        'base_url' => env('TUYA_BASE_URL', 'https://openapi.tuyaus.com'),
+        'client_id' => env('TUYA_CLIENT_ID'),
+        'client_secret' => env('TUYA_CLIENT_SECRET'),
+    ],
+
 ];
