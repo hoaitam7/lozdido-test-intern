@@ -22,18 +22,14 @@ class AuthController extends Controller
 
     public function register(RegisterRequest $request)
     {
-        // data từ request đã được validate
         $data = $request->validated();
-
-        // Tạo householder mới
         $householder = $this->householderRepository->create($data);
 
-        // Trả về Response
-        return response()->json([
-            'success' => true,
-            'message' => 'Đăng ký thành công.',
-            'data'    => new HouseholderResource($householder),
-        ], 201);
+        return $this->sendResponse(
+            new HouseholderResource($householder),
+            'Đăng ký thành công.',
+            201
+        );
     }
 
     public function login(LoginRequest $request)
@@ -41,51 +37,29 @@ class AuthController extends Controller
         $householder = $this->householderRepository->findByEmail($request->email);
 
         if ($householder && Hash::check($request->password, $householder->password)) {
-
             if ($householder->status === Householder::STATUS_INACTIVE) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tài khoản của bạn đã bị khóa.'
-                ], 403);
+                return $this->sendError('Tài khoản của bạn đã bị khóa.', [], 403);
             }
 
             $token = $householder->createToken('householder-token')->accessToken;
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Đăng nhập thành công.',
-                'data'    => new HouseholderResource($householder),
-                'token'   => $token
-            ], 200);
+            return $this->sendResponse([
+                'user'  => new HouseholderResource($householder),
+                'token' => $token
+            ], 'Đăng nhập thành công.');
         }
 
-        return response()->json([
-            'success' => false,
-            'message' => 'Email hoặc mật khẩu không chính xác.'
-        ], 401);
+        return $this->sendError('Email hoặc mật khẩu không chính xác.', [], 401);
     }
-
 
     public function profile(Request $request)
     {
-        $householder = $request->user();
-
-        return response()->json([
-            'success' => true,
-            'data'    => new HouseholderResource($householder)
-        ], 200);
+        return $this->sendResponse(new HouseholderResource($request->user()));
     }
-
 
     public function logout(Request $request)
     {
-        $token = $request->user()->token();
-
-        $token->revoke();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Đăng xuất thành công!'
-        ], 200);
+        $request->user()->token()->revoke();
+        return $this->sendResponse([], 'Đăng xuất thành công!');
     }
 }
