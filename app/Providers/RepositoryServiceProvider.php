@@ -29,6 +29,11 @@ class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Interfaces\HouseholderRepositoryInterface::class,
             \App\Repositories\HouseholderRepository::class
         );
+
+        $this->app->bind(
+            \App\Repositories\Interfaces\BlockRepositoryInterface::class,
+            \App\Repositories\BlockRepository::class
+        );
     }
 
     /**
