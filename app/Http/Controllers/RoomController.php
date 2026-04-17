@@ -2,100 +2,100 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreManyRoomsRequest;
 use App\Http\Requests\StoreRoomRequest;
+use App\Http\Requests\UpdateRoomRequest;
+use App\Http\Resources\RoomResource;
 use App\Repositories\Interfaces\RoomRepositoryInterface;
 use Illuminate\Http\Request;
-use App\Http\Resources\RoomResource;
 
 class RoomController extends Controller
 {
+    protected $roomRepository;
 
-    // protected $roomRepository;
+    public function __construct(RoomRepositoryInterface $roomRepository)
+    {
+        $this->roomRepository = $roomRepository;
+    }
 
-    // function __construct(RoomRepositoryInterface $roomRepository)
-    // {
-    //     $this->roomRepository = $roomRepository;
-    // }
+    public function index(Request $request)
+    {
+        $blockId = $request->query('block_id') ? (int) $request->query('block_id') : null;
+        $rooms = $this->roomRepository->getAll($request->user()->id, $blockId);
 
-    // public function store(StoreRoomRequest $request)
-    // {
-    //     $room = $this->roomRepository->create($request->validated());
-    //     return response()->json([
-    //         'message' => 'Tạo phòng và gán dịch vụ thành công',
-    //         'data'    => new RoomResource($room)
-    //     ], 201);
-    // }
-    // public function show($id)
-    // {
-    //     $room = $this->roomRepository->findWithDetails($id);
-    //     if (!$room) {
-    //         return response()->json([
-    //             'message' => 'Phòng không tồn tại hoặc đã bị xóa.',
-    //         ], 404);
-    //     }
-    //     return new RoomResource($room);
-    // }
+        return $this->sendResponse(
+            RoomResource::collection($rooms),
+            'Lay danh sach room thanh cong.'
+        );
+    }
 
-    // public function assignPriceItems(Request $request, $id)
-    // {
-    //     $data = $request->validate([
-    //         'price_items' => 'array|nullable',
-    //         'price_items.*' => 'exists:price_items,id',
-    //     ]);
-    //     $room = $this->roomRepository->assignPriceItems($id, $data['price_items']);
-    //     if (is_null($room)) {
-    //         return response()->json([
-    //             'message' => 'Không thể gán price item cho phòng đã bị xóa.',
-    //         ], 400);
-    //     }
-    //     if ($room === false) {
-    //         return response()->json([
-    //             'message' => 'Chỉ được gán price item khi phòng đang cho thuê.',
-    //         ], 400);
-    //     }
-    //     return response()->json([
-    //         'message' => 'Gán price items cho phòng thành công',
-    //         'data' => new RoomResource($room)
-    //     ], 200);
-    // }
+    public function store(StoreRoomRequest $request)
+    {
+        $room = $this->roomRepository->create(
+            $request->validated(),
+            $request->user()->id
+        );
 
-    // public function removePriceItems(Request $request, $id)
-    // {
-    //     $data = $request->validate([
-    //         'price_items' => 'required|array|min:1',
-    //         'price_items.*' => 'exists:price_items,id',
-    //     ]);
+        return $this->sendResponse(
+            new RoomResource($room),
+            'Tao room thanh cong.',
+            201
+        );
+    }
 
-    //     $room = $this->roomRepository->removePriceItems($id, $data['price_items']);
-    //     if (is_null($room)) {
-    //         return response()->json([
-    //             'message' => 'Không thể gỡ price item cho phòng đã bị xóa.',
-    //         ], 400);
-    //     }
-    //     if ($room === false) {
-    //         return response()->json([
-    //             'message' => 'Chỉ được gỡ price item khi phòng đang cho thuê.',
-    //         ], 400);
-    //     }
+    public function storeMany(StoreManyRoomsRequest $request)
+    {
+        $rooms = $this->roomRepository->createMany(
+            (int) $request->block_id,
+            $request->rooms,
+            $request->user()->id
+        );
 
-    //     return response()->json([
-    //         'message' => 'Gỡ price items khỏi phòng thành công',
-    //         'data' => new RoomResource($room)
-    //     ], 200);
-    // }
+        return $this->sendResponse(
+            RoomResource::collection($rooms),
+            'Tao nhieu room thanh cong.',
+            201
+        );
+    }
 
-    // public function destroy($id)
-    // {
-    //     $result =  $this->roomRepository->delete($id);
-    //     if ($result === false) {
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Phòng này đã được xóa trước đó hoặc không khả dụng.'
-    //         ], 400); //bad request
-    //     }
-    //     return response()->json([
-    //         'success' => true,
-    //         'message' => 'Xóa phòng thành công (Soft Delete)'
-    //     ], 200);
-    // }
+    public function show(Request $request, $id)
+    {
+        $room = $this->roomRepository->findById((int) $id, $request->user()->id);
+
+        if (!$room) {
+            return $this->sendError('Khong tim thay room.', [], 404);
+        }
+
+        return $this->sendResponse(new RoomResource($room));
+    }
+
+    public function update(UpdateRoomRequest $request, $id)
+    {
+        $room = $this->roomRepository->update(
+            (int) $id,
+            $request->validated(),
+            $request->user()->id
+        );
+
+        if (!$room) {
+            return $this->sendError('Khong tim thay room de cap nhat.', [], 404);
+        }
+
+        return $this->sendResponse(
+            new RoomResource($room),
+            'Cap nhat room thanh cong.'
+        );
+    }
+
+    public function destroy(Request $request, $id)
+    {
+        $deleted = $this->roomRepository->delete((int) $id, $request->user()->id);
+
+        if (!$deleted) {
+            return $this->sendError('Khong tim thay room de xoa.', [], 404);
+        }
+
+        return $this->sendResponse([], 'Xoa room thanh cong.');
+    }
 }
