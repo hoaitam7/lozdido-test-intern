@@ -23,6 +23,7 @@ class Householder extends Authenticatable
     protected $casts = [
         'created_at' => 'datetime:d-m-Y',
         'updated_at' => 'datetime:d-m-Y',
+        'smartlock_account' => 'array',
     ];
 
     protected $attributes = [
