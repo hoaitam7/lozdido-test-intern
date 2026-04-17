@@ -3,8 +3,8 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\BlockController;
-use App\Http\Controllers\Api\RoomController;
+use App\Http\Controllers\BlockController;
+use App\Http\Controllers\RoomController;
 
 
 /*
