@@ -2,34 +2,46 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Block;
 use App\Models\Room;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreRoomRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
     public function rules()
     {
         return [
-            'name' => 'required|string|max:100',
-            'price' => 'required|numeric|min:0',
-            'price_items' => 'nullable|array',
-            'price_items.*' => 'exists:price_items,id',
+            'block_id' => [
+                'required',
+                Rule::exists('blocks', 'id')->where(function ($query) {
+                    $query->where('householder_id', $this->user()->id)
+                        ->where('status', '!=', Block::STATUS_DELETED);
+                }),
+            ],
+            'room_number' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('rooms', 'room_number')->where(function ($query) {
+                    $query->where('block_id', $this->input('block_id'))
+                        ->where('status', '!=', Room::STATUS_DELETED);
+                }),
+            ],
+            'floor' => 'nullable|integer|min:0',
+            'area' => 'nullable|numeric|min:0',
+            'price' => 'nullable|numeric|min:0',
+            'status' => ['nullable', Rule::in([
+                Room::STATUS_AVAILABLE,
+                Room::STATUS_MAINTENANCE,
+                Room::STATUS_OCCUPIED,
+            ])],
+            'limit' => 'nullable|integer|min:1',
         ];
     }
 }

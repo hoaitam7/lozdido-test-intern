@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BlockController;
+use App\Http\Controllers\Api\RoomController;
 
 
 /*
@@ -32,5 +33,15 @@ Route::middleware('auth:api')->group(function () {
         Route::get('{id}', [BlockController::class, 'show']);
         Route::put('{id}', [BlockController::class, 'update']);
         Route::delete('{id}', [BlockController::class, 'destroy']);
+    });
+
+    // Thêm các api về rooms 
+    Route::prefix('rooms')->group(function () {
+        Route::get('/', [RoomController::class, 'index']);
+        Route::post('/', [RoomController::class, 'store']);
+        Route::post('bulk', [RoomController::class, 'storeMany']);
+        Route::get('{id}', [RoomController::class, 'show']);
+        Route::put('{id}', [RoomController::class, 'update']);
+        Route::delete('{id}', [RoomController::class, 'destroy']);
     });
 });

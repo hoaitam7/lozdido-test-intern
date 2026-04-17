@@ -44,4 +44,9 @@ class Householder extends Authenticatable
     {
         return $this->hasMany(Block::class);
     }
+
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class);
+    }
 }
