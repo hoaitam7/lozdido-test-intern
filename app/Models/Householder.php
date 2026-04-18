@@ -16,7 +16,7 @@ class Householder extends Authenticatable
     public const STATUS_ACTIVE = 'active';
     public const STATUS_INACTIVE = 'inactive';
 
-    protected $fillable = ['email', 'password', 'name', 'phone', 'status'];
+    protected $fillable = ['email', 'password', 'name', 'phone', 'status', 'smartlock_account'];
 
     protected $hidden = ['password'];
 
@@ -39,6 +39,29 @@ class Householder extends Authenticatable
     public function setPasswordAttribute($value)
     {
         $this->attributes['password'] = Hash::make($value);
+    }
+
+    public function getSmartLockAccount(?string $provider = null): ?array
+    {
+        $account = $this->smartlock_account;
+
+        if (!is_array($account) || empty($account)) {
+            return null;
+        }
+
+        if (isset($account['username'], $account['password'])) {
+            if ($provider && isset($account['provider']) && $account['provider'] !== $provider) {
+                return null;
+            }
+
+            return $account;
+        }
+
+        if ($provider && isset($account[$provider]) && is_array($account[$provider])) {
+            return $account[$provider];
+        }
+
+        return null;
     }
 
     public function blocks(): HasMany
