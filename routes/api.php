@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\RoomController;
 
 
@@ -26,7 +27,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
     Route::post('logout', [AuthController::class, 'logout']);
 
-    // Thêm các api về blocks 
+    // Thêm các api về blocks
     Route::prefix('blocks')->group(function () {
         Route::get('/', [BlockController::class, 'index']);
         Route::post('/', [BlockController::class, 'store']);
@@ -35,7 +36,7 @@ Route::middleware('auth:api')->group(function () {
         Route::delete('{id}', [BlockController::class, 'destroy']);
     });
 
-    // Thêm các api về rooms 
+    // Thêm các api về rooms
     Route::prefix('rooms')->group(function () {
         Route::get('/', [RoomController::class, 'index']);
         Route::post('/', [RoomController::class, 'store']);
@@ -43,5 +44,14 @@ Route::middleware('auth:api')->group(function () {
         Route::get('{id}', [RoomController::class, 'show']);
         Route::put('{id}', [RoomController::class, 'update']);
         Route::delete('{id}', [RoomController::class, 'destroy']);
+
+        Route::get('{roomId}/customers', [CustomerController::class, 'indexByRoom']); // Lấy danh sách khách hàng theo phòng
+        Route::post('{roomId}/customers', [CustomerController::class, 'store']); // Tạo khách hàng mới trong phòng
+    });
+
+    Route::prefix('customers')->group(function () {
+        Route::get('{id}', [CustomerController::class, 'show']); // Lấy thông tin khách hàng theo ID
+        Route::put('{id}', [CustomerController::class, 'update']); // Cập nhật thông tin khách hàng theo ID
+        Route::delete('{id}', [CustomerController::class, 'destroy']); // Xóa khách hàng theo ID
     });
 });

@@ -3,18 +3,44 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Customer extends Model
 {
-    // use SoftDeletes;
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_INACTIVE = 'inactive';
+    public const STATUS_DELETED = 'deleted';
 
-    // protected $table = 'customers';
+    protected $fillable = [
+        'room_id',
+        'name',
+        'phone',
+        'email',
+        'id_card',
+        'address',
+        'notes',
+        'status',
+        //contact_id
+    ];
 
-    // protected $fillable = ['householder_id', 'contract_id', 'room_id', 'full_name', 'phone', 'email', 'id_card', 'address', 'notes'];
+    protected $attributes = [
+        'status' => self::STATUS_ACTIVE,
+    ];
 
-    // public function room()
-    // {
-    //     return $this->belongsTo(Room::class);
-    // }
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
+    }
+
+    //realtion with contact
+
+    public function formatCreatedAt()
+    {
+        return $this->created_at ? $this->created_at->format('d-m-Y H:i:s') : null;
+    }
+
+    public function formatUpdatedAt()
+    {
+        return $this->updated_at ? $this->updated_at->format('d-m-Y H:i:s') : null;
+    }
 }
