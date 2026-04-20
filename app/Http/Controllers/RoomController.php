@@ -26,7 +26,7 @@ class RoomController extends Controller
 
         return $this->sendResponse(
             RoomResource::collection($rooms),
-            'Lay danh sach room thanh cong.'
+            'Lấy danh sách room thành công.'
         );
     }
 
@@ -39,7 +39,7 @@ class RoomController extends Controller
 
         return $this->sendResponse(
             new RoomResource($room),
-            'Tao room thanh cong.',
+            'Tạo room thành công.',
             201
         );
     }
@@ -54,7 +54,7 @@ class RoomController extends Controller
 
         return $this->sendResponse(
             RoomResource::collection($rooms),
-            'Tao nhieu room thanh cong.',
+            'Tạo nhiều room thành công.',
             201
         );
     }
@@ -64,7 +64,7 @@ class RoomController extends Controller
         $room = $this->roomRepository->findById((int) $id, $request->user()->id);
 
         if (!$room) {
-            return $this->sendError('Khong tim thay room.', [], 404);
+            return $this->sendError('Không tìm thấy room.', [], 404);
         }
 
         return $this->sendResponse(new RoomResource($room));
@@ -79,12 +79,12 @@ class RoomController extends Controller
         );
 
         if (!$room) {
-            return $this->sendError('Khong tim thay room de cap nhat.', [], 404);
+            return $this->sendError('Không tìm thấy room để cập nhật.', [], 404);
         }
 
         return $this->sendResponse(
             new RoomResource($room),
-            'Cap nhat room thanh cong.'
+            'Cập nhật room thành công.'
         );
     }
 
@@ -93,9 +93,9 @@ class RoomController extends Controller
         $deleted = $this->roomRepository->delete((int) $id, $request->user()->id);
 
         if (!$deleted) {
-            return $this->sendError('Khong tim thay room de xoa.', [], 404);
+            return $this->sendError('Không tìm thấy room để xóa.', [], 404);
         }
 
-        return $this->sendResponse([], 'Xoa room thanh cong.');
+        return $this->sendResponse([], 'Xóa room thành công.');
     }
 }
