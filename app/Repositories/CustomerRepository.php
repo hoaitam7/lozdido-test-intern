@@ -33,6 +33,40 @@ class CustomerRepository implements CustomerRepositoryInterface
             ->find($id);
     }
 
+    public function findCustomerRoomId(int $customerId, int $householderId): ?int
+    {
+        $customer = $this->findById($customerId, $householderId);
+
+        return $customer ? $customer->room_id : null;
+    }
+
+    public function isPhoneAvailableInRoom(?string $phone, int $roomId, ?int $ignoreCustomerId = null): bool
+    {
+        if (!$phone) {
+            return true;
+        }
+
+        return $this->isUniqueValueInRoom('phone', $phone, $roomId, $ignoreCustomerId);
+    }
+
+    public function isEmailAvailableInRoom(?string $email, int $roomId, ?int $ignoreCustomerId = null): bool
+    {
+        if (!$email) {
+            return true;
+        }
+
+        return $this->isUniqueValueInRoom('email', $email, $roomId, $ignoreCustomerId);
+    }
+
+    public function isIdCardAvailableInRoom(?string $idCard, int $roomId, ?int $ignoreCustomerId = null): bool
+    {
+        if (!$idCard) {
+            return true;
+        }
+
+        return $this->isUniqueValueInRoom('id_card', $idCard, $roomId, $ignoreCustomerId);
+    }
+
     // Tạo khách hàng mới & check số lượng khách trong phòng
     public function create(array $data, int $householderId)
     {
@@ -136,5 +170,16 @@ class CustomerRepository implements CustomerRepositoryInterface
         if ($room->status === Room::STATUS_OCCUPIED) {
             $room->update(['status' => Room::STATUS_AVAILABLE]);
         }
+    }
+
+    protected function isUniqueValueInRoom(string $column, string $value, int $roomId, ?int $ignoreCustomerId = null): bool
+    {
+        return !Customer::where('room_id', $roomId)
+            ->where($column, $value)
+            ->where('status', '!=', Customer::STATUS_DELETED)
+            ->when($ignoreCustomerId, function ($query) use ($ignoreCustomerId) {
+                $query->where('id', '!=', $ignoreCustomerId);
+            })
+            ->exists();
     }
 }

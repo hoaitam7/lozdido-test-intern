@@ -31,6 +31,33 @@ class RoomRepository implements RoomRepositoryInterface
             ->first();
     }
 
+    public function existsActiveForHouseholder(int $roomId, int $householderId): bool
+    {
+        return Room::where('id', $roomId)
+            ->where('householder_id', $householderId)
+            ->where('status', '!=', Room::STATUS_DELETED)
+            ->exists();
+    }
+
+    public function findRoomBlockId(int $roomId, int $householderId): ?int
+    {
+        return Room::where('id', $roomId)
+            ->where('householder_id', $householderId)
+            ->where('status', '!=', Room::STATUS_DELETED)
+            ->value('block_id');
+    }
+
+    public function isRoomNumberAvailable(int $blockId, string $roomNumber, ?int $ignoreRoomId = null): bool
+    {
+        return !Room::where('block_id', $blockId)
+            ->where('room_number', $roomNumber)
+            ->where('status', '!=', Room::STATUS_DELETED)
+            ->when($ignoreRoomId, function ($query) use ($ignoreRoomId) {
+                $query->where('id', '!=', $ignoreRoomId);
+            })
+            ->exists();
+    }
+
     public function create(array $data, int $householderId)
     {
         $block = Block::where('id', $data['block_id'])

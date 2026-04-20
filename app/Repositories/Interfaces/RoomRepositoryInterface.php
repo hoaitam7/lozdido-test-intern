@@ -8,6 +8,12 @@ interface RoomRepositoryInterface
 
     public function findById(int $id, int $householderId);
 
+    public function existsActiveForHouseholder(int $roomId, int $householderId): bool;
+
+    public function findRoomBlockId(int $roomId, int $householderId): ?int;
+
+    public function isRoomNumberAvailable(int $blockId, string $roomNumber, ?int $ignoreRoomId = null): bool;
+
     public function create(array $data, int $householderId);
 
     public function createMany(int $blockId, array $rooms, int $householderId);

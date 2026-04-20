@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Block;
 use App\Models\Room;
+use App\Repositories\Interfaces\BlockRepositoryInterface;
+use App\Repositories\Interfaces\RoomRepositoryInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,22 +17,29 @@ class StoreRoomRequest extends FormRequest
 
     public function rules()
     {
+        $blockRepository = app(BlockRepositoryInterface::class);
+        $roomRepository = app(RoomRepositoryInterface::class);
+
         return [
             'block_id' => [
                 'required',
-                Rule::exists('blocks', 'id')->where(function ($query) {
-                    $query->where('householder_id', $this->user()->id)
-                        ->where('status', '!=', Block::STATUS_DELETED);
-                }),
+                function ($attribute, $value, $fail) use ($blockRepository) {
+                    if (!$blockRepository->existsActiveForHouseholder((int) $value, $this->user()->id)) {
+                        $fail('Block không tồn tại hoặc không thuộc quyền quản lý của bạn.');
+                    }
+                },
             ],
             'room_number' => [
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('rooms', 'room_number')->where(function ($query) {
-                    $query->where('block_id', $this->input('block_id'))
-                        ->where('status', '!=', Room::STATUS_DELETED);
-                }),
+                function ($attribute, $value, $fail) use ($roomRepository) {
+                    $blockId = (int) $this->input('block_id');
+
+                    if ($blockId && !$roomRepository->isRoomNumberAvailable($blockId, (string) $value)) {
+                        $fail('Số phòng đã tồn tại trong block này.');
+                    }
+                },
             ],
             'floor' => 'nullable|integer|min:0',
             'area' => 'nullable|numeric|min:0',
