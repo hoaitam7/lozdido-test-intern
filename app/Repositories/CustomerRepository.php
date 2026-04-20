@@ -3,24 +3,138 @@
 namespace App\Repositories;
 
 use App\Models\Customer;
-use App\Repositories\Interfaces\CustomerRepositoryInterface;
 use App\Models\Room;
+use App\Repositories\Interfaces\CustomerRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 
 class CustomerRepository implements CustomerRepositoryInterface
 {
-
-    public function create(array $data)
+    // Danh sach khách hàng theo phòng
+    public function getByRoom(int $roomId, int $householderId)
     {
-        // $room = Room::find($data['room_id']);
-        // //check customer có thể ở tối đa n người 1 room (note)
-        // if (!$room) {
-        //     return false;
-        // }
-        // return DB::transaction(function () use ($data, $room) {
-        //     $customer = Customer::create($data);
-        //     $room->update(['status' => Room::STATUS_OCCUPIED]);
-        //     return $customer;
-        // });
+        $this->findRoom($roomId, $householderId);
+
+        return Customer::with('room')
+            ->where('room_id', $roomId)
+            ->where('status', '!=', Customer::STATUS_DELETED)
+            ->latest('id')
+            ->get();
+    }
+
+    // Lấy thông tin khách hàng theo ID
+    public function findById(int $id, int $householderId)
+    {
+        return Customer::with('room')
+            ->where('status', '!=', Customer::STATUS_DELETED)
+            ->whereHas('room', function ($query) use ($householderId) {
+                $query->where('householder_id', $householderId)
+                    ->where('status', '!=', Room::STATUS_DELETED);
+            })
+            ->find($id);
+    }
+
+    // Tạo khách hàng mới & check số lượng khách trong phòng
+    public function create(array $data, int $householderId)
+    {
+        $room = $this->findRoom((int) $data['room_id'], $householderId);
+        $this->ensureRoomHasCapacity($room, null);
+
+        return DB::transaction(function () use ($data, $room) {
+            $customer = Customer::create([
+                'room_id' => $data['room_id'],
+                'name' => $data['name'],
+                'phone' => $data['phone'] ?? null,
+                'email' => $data['email'] ?? null,
+                'id_card' => $data['id_card'] ?? null,
+                'address' => $data['address'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'status' => $data['status'] ?? Customer::STATUS_ACTIVE,
+            ]);
+
+            if ($room->status !== Room::STATUS_OCCUPIED) {
+                $room->update(['status' => Room::STATUS_OCCUPIED]);
+            }
+
+            return $customer->load('room');
+        });
+    }
+
+    public function update(int $id, array $data, int $householderId)
+    {
+        $customer = $this->findById($id, $householderId);
+
+        if (!$customer) {
+            return null;
+        }
+
+        $customer->update($data);
+
+        return $customer->fresh('room');
+    }
+
+    public function delete(int $id, int $householderId)
+    {
+        $customer = $this->findById($id, $householderId);
+
+        if (!$customer) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($customer) {
+            $room = $customer->room;
+            $customer->update([
+                'status' => Customer::STATUS_DELETED,
+            ]);
+            $this->syncRoomStatus($room->fresh());
+
+            return true;
+        });
+    }
+
+    protected function findRoom(int $roomId, int $householderId)
+    {
+        return Room::where('id', $roomId)
+            ->where('householder_id', $householderId)
+            ->where('status', '!=', Room::STATUS_DELETED)
+            ->firstOrFail();
+    }
+
+    protected function ensureRoomHasCapacity(Room $room, ?int $ignoreCustomerId)
+    {
+        if (!$room->limit) {
+            return;
+        }
+
+        $activeCustomers = Customer::where('room_id', $room->id)
+            ->where('status', '!=', Customer::STATUS_DELETED)
+            ->when($ignoreCustomerId, function ($query) use ($ignoreCustomerId) {
+                $query->where('id', '!=', $ignoreCustomerId);
+            })
+            ->count();
+
+        if ($activeCustomers >= $room->limit) {
+            abort(422, 'Phong da dat toi so luong khach toi da.');
+        }
+    }
+
+    protected function syncRoomStatus(?Room $room)
+    {
+        if (!$room || $room->status === Room::STATUS_DELETED) {
+            return;
+        }
+
+        $hasCustomers = Customer::where('room_id', $room->id)
+            ->where('status', '!=', Customer::STATUS_DELETED)
+            ->exists();
+
+        if ($hasCustomers) {
+            $room->update(['status' => Room::STATUS_OCCUPIED]);
+
+            return;
+        }
+
+        if ($room->status === Room::STATUS_OCCUPIED) {
+            $room->update(['status' => Room::STATUS_AVAILABLE]);
+        }
     }
 }
