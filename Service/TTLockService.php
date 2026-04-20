@@ -11,11 +11,23 @@ class TTLockService implements SmartLockInterface
 {
     protected $config;
 
+    /**
+     * Khởi tạo service TTLock với cấu hình hệ thống.
+     *
+     * @param array $config Cấu hình dùng chung của TTLock như base_url, client_id, client_secret.
+     * @return void
+     */
     public function __construct(array $config = [])
     {
         $this->config = $config;
     }
 
+    /**
+     * Placeholder cho flow tạo account customer trên TTLock ở giai đoạn sau.
+     *
+     * @param mixed $customer Thông tin customer dùng cho flow tạo account.
+     * @return array Kết quả tạm thời để đánh dấu flow này chưa được triển khai.
+     */
     public function createAccount($customer)
     {
         return [
@@ -26,6 +38,12 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    /**
+     * Gọi API register của TTLock để tạo tài khoản smart lock cho householder.
+     *
+     * @param array $data Dữ liệu đầu vào gồm username/password và có thể kèm householder liên quan.
+     * @return array Kết quả trả về từ TTLock gồm request, response, status_code và trạng thái success.
+     */
     public function registerHouseholder(array $data): array
     {
         $payload = $this->buildRegisterPayload($data);
@@ -47,6 +65,13 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    /**
+     * Placeholder cho flow cấp quyền mở khóa thật sự của TTLock ở giai đoạn sau.
+     *
+     * @param mixed $customer Thông tin customer cần được cấp quyền.
+     * @param mixed $device Thông tin thiết bị smart lock cần cấp quyền.
+     * @return array Dữ liệu tạm thời phục vụ định nghĩa flow sau này.
+     */
     public function grantAccess($customer, $device)
     {
         return [
@@ -58,6 +83,13 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    /**
+     * Placeholder cho flow thu hồi quyền mở khóa thật sự của TTLock ở giai đoạn sau.
+     *
+     * @param mixed $customer Thông tin customer cần bị thu hồi quyền.
+     * @param mixed $device Thông tin thiết bị smart lock cần thu hồi quyền.
+     * @return array Dữ liệu tạm thời phục vụ định nghĩa flow sau này.
+     */
     public function revokeAccess($customer, $device)
     {
         return [
@@ -69,6 +101,12 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    /**
+     * Ghép cấu hình hệ thống với tài khoản smart lock riêng của householder trước khi gọi API cần xác thực.
+     *
+     * @param mixed ...$sources Các nguồn dữ liệu có thể chứa thông tin householder hoặc smartlock_account.
+     * @return array Cấu hình hoàn chỉnh dùng để gọi các API xác thực của TTLock.
+     */
     protected function resolveConfig(...$sources): array
     {
         $account = $this->resolveSmartLockAccount(...$sources);
@@ -80,6 +118,12 @@ class TTLockService implements SmartLockInterface
         ]);
     }
 
+    /**
+     * Dò tìm thông tin smartlock_account từ nhiều nguồn dữ liệu liên quan.
+     *
+     * @param mixed ...$sources Các nguồn dữ liệu như householder, room, block hoặc object lồng nhau.
+     * @return array Thông tin tài khoản smart lock đã được tìm thấy và chuẩn hóa.
+     */
     protected function resolveSmartLockAccount(...$sources): array
     {
         foreach ($sources as $source) {
@@ -93,6 +137,12 @@ class TTLockService implements SmartLockInterface
         throw new InvalidArgumentException('TTLock account not found on householder.');
     }
 
+    /**
+     * Xác định kiểu dữ liệu đầu vào để bóc tách smartlock_account đúng cách.
+     *
+     * @param mixed $source Nguồn dữ liệu đầu vào có thể là model, object, array hoặc null.
+     * @return array|null Thông tin tài khoản smart lock nếu tìm thấy, ngược lại trả về null.
+     */
     protected function extractAccountFromSource($source): ?array
     {
         if (!$source) {
@@ -114,6 +164,12 @@ class TTLockService implements SmartLockInterface
         return null;
     }
 
+    /**
+     * Lấy smart lock account khi nguồn dữ liệu đầu vào đang ở dạng array.
+     *
+     * @param array $source Mảng dữ liệu có thể chứa smartlock_account hoặc object liên quan dạng lồng nhau.
+     * @return array|null Thông tin tài khoản smart lock nếu tìm thấy, ngược lại trả về null.
+     */
     protected function extractAccountFromArray(array $source): ?array
     {
         if (isset($source['smartlock_account'])) {
@@ -137,6 +193,12 @@ class TTLockService implements SmartLockInterface
         return null;
     }
 
+    /**
+     * Lấy smart lock account khi nguồn dữ liệu đầu vào đang ở dạng object hoặc model.
+     *
+     * @param mixed $source Object hoặc model có thể chứa smartlock_account hay quan hệ liên quan.
+     * @return array|null Thông tin tài khoản smart lock nếu tìm thấy, ngược lại trả về null.
+     */
     protected function extractAccountFromObject($source): ?array
     {
         if (isset($source->smartlock_account)) {
@@ -160,6 +222,12 @@ class TTLockService implements SmartLockInterface
         return null;
     }
 
+    /**
+     * Chuẩn hóa cấu trúc smartlock_account về format thống nhất trước khi sử dụng.
+     *
+     * @param mixed $account Dữ liệu smartlock_account lấy ra từ DB hoặc từ object liên quan.
+     * @return array|null Mảng đã chuẩn hóa gồm username/password/provider hoặc null nếu dữ liệu không hợp lệ.
+     */
     protected function normalizeAccount($account): ?array
     {
         if (!is_array($account) || empty($account)) {
@@ -185,6 +253,12 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    /**
+     * Build payload đúng chuẩn của TTLock để gọi API register householder.
+     *
+     * @param array $customer Dữ liệu đầu vào gồm username và password trước khi gửi sang TTLock.
+     * @return array Payload cuối cùng theo đúng format TTLock yêu cầu.
+     */
     protected function buildRegisterPayload($customer): array
     {
         if (!is_array($customer)) {

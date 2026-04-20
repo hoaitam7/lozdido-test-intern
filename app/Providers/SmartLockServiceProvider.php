@@ -9,6 +9,11 @@ use Service\TuyaService;
 
 class SmartLockServiceProvider extends ServiceProvider
 {
+    /**
+     * Đăng ký các service smart lock vào container của Laravel.
+     *
+     * @return void
+     */
     public function register()
     {
         $this->app->singleton(TTLockService::class, function () {
@@ -24,6 +29,11 @@ class SmartLockServiceProvider extends ServiceProvider
         });
     }
 
+    /**
+     * Hook boot của provider, hiện chưa có logic xử lý riêng.
+     *
+     * @return void
+     */
     public function boot()
     {
         //
