@@ -12,11 +12,24 @@ class SmartLockController extends Controller
     /** @var HouseholderRepositoryInterface */
     protected $householderRepository;
 
+    /**
+     * Khởi tạo controller với repository của householder.
+     *
+     * @param HouseholderRepositoryInterface $householderRepository Repository dùng để cập nhật dữ liệu householder qua tầng repository.
+     * @return void
+     */
     public function __construct(HouseholderRepositoryInterface $householderRepository)
     {
         $this->householderRepository = $householderRepository;
     }
 
+    /**
+     * Đăng ký tài khoản smart lock cho householder theo provider được chọn.
+     *
+     * @param RegisterSmartLockAccountRequest $request Request chứa username/password do householder nhập.
+     * @param string $provider Tên provider smart lock như ttlock hoặc tuya.
+     * @return \Illuminate\Http\JsonResponse Kết quả trả về cho client sau khi gọi provider và lưu smartlock_account.
+     */
     public function registerHouseholder(RegisterSmartLockAccountRequest $request, string $provider)
     {
         $householder = $request->user();
@@ -33,7 +46,7 @@ class SmartLockController extends Controller
 
         if (empty($result['success'])) {
             return $this->sendError(
-                $result['response']['errmsg'] ?? 'Dang ky tai khoan smart lock that bai.',
+                $result['response']['errmsg'] ?? 'Đăng ký tài khoản smart lock thất bại.',
                 $result['response'] ?? [],
                 $result['status_code'] ?? 400
             );
@@ -53,6 +66,6 @@ class SmartLockController extends Controller
             'provider' => $provider,
             'smartlock_account' => $updatedHouseholder ? $updatedHouseholder->smartlock_account : null,
             'provider_response' => $result['response'],
-        ], 'Dang ky tai khoan smart lock thanh cong.', 201);
+        ], 'Đăng ký tài khoản smart lock thành công.', 201);
     }
 }

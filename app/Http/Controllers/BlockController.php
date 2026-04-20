@@ -23,7 +23,7 @@ class BlockController extends Controller
 
         return $this->sendResponse(
             BlockResource::collection($blocks),
-            'Lay danh sach block thanh cong.'
+            'Lấy danh sách block thành công.'
         );
     }
 
@@ -36,7 +36,7 @@ class BlockController extends Controller
 
         return $this->sendResponse(
             new BlockResource($block),
-            'Tao block thanh cong.',
+            'Tạo block thành công.',
             201
         );
     }
@@ -46,7 +46,7 @@ class BlockController extends Controller
         $block = $this->blockRepository->findById((int) $id, $request->user()->id);
 
         if (!$block) {
-            return $this->sendError('Khong tim thay block.', [], 404);
+            return $this->sendError('Không tìm thấy block.', [], 404);
         }
 
         return $this->sendResponse(new BlockResource($block));
@@ -61,12 +61,12 @@ class BlockController extends Controller
         );
 
         if (!$block) {
-            return $this->sendError('Khong tim thay block de cap nhat.', [], 404);
+            return $this->sendError('Không tìm thấy block để cập nhật.', [], 404);
         }
 
         return $this->sendResponse(
             new BlockResource($block),
-            'Cap nhat block thanh cong.'
+            'Cập nhật block thành công.'
         );
     }
 
@@ -75,9 +75,9 @@ class BlockController extends Controller
         $deleted = $this->blockRepository->delete((int) $id, $request->user()->id);
 
         if (!$deleted) {
-            return $this->sendError('Khong tim thay block de xoa.', [], 404);
+            return $this->sendError('Không tìm thấy block để xóa.', [], 404);
         }
 
-        return $this->sendResponse([], 'Xoa block thanh cong.');
+        return $this->sendResponse([], 'Xóa block thành công.');
     }
 }

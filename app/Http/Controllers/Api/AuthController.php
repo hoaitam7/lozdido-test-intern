@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\HouseholderResource;
-use App\Repositories\Interfaces\HouseholderRepositoryInterface;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Http\Request;
 use App\Models\Householder;
+use App\Repositories\Interfaces\HouseholderRepositoryInterface;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
@@ -60,6 +60,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->token()->revoke();
+
         return $this->sendResponse([], 'Đăng xuất thành công!');
     }
 }
