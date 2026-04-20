@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Block;
 use App\Models\Room;
+use App\Repositories\Interfaces\BlockRepositoryInterface;
+use App\Repositories\Interfaces\RoomRepositoryInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,34 +17,35 @@ class UpdateRoomRequest extends FormRequest
 
     public function rules()
     {
+        $blockRepository = app(BlockRepositoryInterface::class);
+        $roomRepository = app(RoomRepositoryInterface::class);
         $roomId = (int) $this->route('id');
         $blockId = $this->input('block_id');
 
         if (!$blockId && $roomId) {
-            $room = Room::find($roomId);
-            $blockId = $room ? $room->block_id : null;
+            $blockId = $roomRepository->findRoomBlockId($roomId, $this->user()->id);
         }
 
         return [
             'block_id' => [
                 'sometimes',
                 'required',
-                Rule::exists('blocks', 'id')->where(function ($query) {
-                    $query->where('householder_id', $this->user()->id)
-                        ->where('status', '!=', Block::STATUS_DELETED);
-                }),
+                function ($attribute, $value, $fail) use ($blockRepository) {
+                    if (!$blockRepository->existsActiveForHouseholder((int) $value, $this->user()->id)) {
+                        $fail('Block không tồn tại hoặc không thuộc quyền quản lý của bạn.');
+                    }
+                },
             ],
             'room_number' => [
                 'sometimes',
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('rooms', 'room_number')
-                    ->ignore($roomId)
-                    ->where(function ($query) use ($blockId) {
-                        $query->where('block_id', $blockId)
-                            ->where('status', '!=', Room::STATUS_DELETED);
-                    }),
+                function ($attribute, $value, $fail) use ($roomRepository, $blockId, $roomId) {
+                    if ($blockId && !$roomRepository->isRoomNumberAvailable((int) $blockId, (string) $value, $roomId)) {
+                        $fail('Số phòng đã tồn tại trong block này.');
+                    }
+                },
             ],
             'floor' => 'nullable|integer|min:0',
             'area' => 'nullable|numeric|min:0',

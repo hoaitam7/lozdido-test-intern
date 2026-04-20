@@ -23,6 +23,14 @@ class BlockRepository implements BlockRepositoryInterface
             ->first();
     }
 
+    public function existsActiveForHouseholder(int $blockId, int $householderId): bool
+    {
+        return Block::where('id', $blockId)
+            ->where('householder_id', $householderId)
+            ->where('status', '!=', Block::STATUS_DELETED)
+            ->exists();
+    }
+
     public function create(array $data, int $householderId)
     {
         return Block::create([
