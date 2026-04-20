@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\SmartLockController;
 
 
 /*
@@ -27,7 +28,10 @@ Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
     Route::post('logout', [AuthController::class, 'logout']);
 
-    // Thêm các api về blocks
+    // Dùng tính năng khóa thông minh từ ttlock
+    Route::post('smartlock/{provider}/register-householder', [SmartLockController::class, 'registerHouseholder']);
+
+    // Thêm các api về blocks 
     Route::prefix('blocks')->group(function () {
         Route::get('/', [BlockController::class, 'index']);
         Route::post('/', [BlockController::class, 'store']);

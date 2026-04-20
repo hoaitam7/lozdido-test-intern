@@ -7,7 +7,7 @@ use App\Repositories\Interfaces\HouseholderRepositoryInterface;
 
 class HouseholderRepository implements HouseholderRepositoryInterface
 {
-    public function create(array $data)
+    public function create(array $data): Householder
     {
         return Householder::create([
             'name'          => $data['name'],
@@ -18,8 +18,19 @@ class HouseholderRepository implements HouseholderRepositoryInterface
         ]);
     }
 
-    public function findByEmail(string $email)
+    public function findByEmail(string $email): ?Householder
     {
         return Householder::where('email', $email)->first();
+    }
+
+    public function updateSmartLockAccount(int $householderId, array $smartLockAccount): Householder
+    {
+        $householder = Householder::findOrFail($householderId);
+
+        $householder->update([
+            'smartlock_account' => $smartLockAccount,
+        ]);
+
+        return $householder->fresh();
     }
 }
