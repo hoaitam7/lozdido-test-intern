@@ -11,6 +11,7 @@ class CustomerResource extends JsonResource
         return [
             'id' => $this->id,
             'room_id' => $this->room_id,
+            'contract_id' => $this->contract_id,
             'room_number' => $this->room ? $this->room->room_number : null,
             'name' => $this->name,
             'phone' => $this->phone,

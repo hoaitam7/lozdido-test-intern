@@ -13,6 +13,7 @@ class Customer extends Model
 
     protected $fillable = [
         'room_id',
+        'contract_id',
         'name',
         'phone',
         'email',
@@ -20,7 +21,6 @@ class Customer extends Model
         'address',
         'notes',
         'status',
-        //contact_id
     ];
 
     protected $attributes = [
@@ -32,7 +32,11 @@ class Customer extends Model
         return $this->belongsTo(Room::class);
     }
 
-    //realtion with contact
+
+    public function contract(): BelongsTo
+    {
+        return $this->belongsTo(Contract::class);
+    }
 
     public function formatCreatedAt()
     {
