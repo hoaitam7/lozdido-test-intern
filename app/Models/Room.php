@@ -48,6 +48,11 @@ class Room extends Model
         return $this->hasMany(Customer::class);
     }
 
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
     public function formatCreatedAt()
     {
         return $this->created_at ? $this->created_at->format('d-m-Y H:i:s') : null;

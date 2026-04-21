@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
 use App\Repositories\Interfaces\CustomerRepositoryInterface;
@@ -78,6 +79,17 @@ class CustomerRepository implements CustomerRepositoryInterface
 
         if (!$customer) {
             return false;
+        }
+
+        $hasActiveContract = Contract::where('status', Contract::STATUS_ACTIVE)
+            ->where(function ($query) use ($customer) {
+                $query->where('customer_id', $customer->id)
+                    ->orWhere('id', $customer->contract_id);
+            })
+            ->exists();
+
+        if ($hasActiveContract) {
+            abort(422, 'Khach thue dang thuoc hop dong con hieu luc nen khong the xoa.');
         }
 
         return DB::transaction(function () use ($customer) {

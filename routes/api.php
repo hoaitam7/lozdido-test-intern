@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SmartLockController;
@@ -31,7 +32,7 @@ Route::middleware('auth:api')->group(function () {
     // Dùng tính năng khóa thông minh từ ttlock
     Route::post('smartlock/{provider}/register-householder', [SmartLockController::class, 'registerHouseholder']);
 
-    // Thêm các api về blocks 
+    // Thêm các api về blocks
     Route::prefix('blocks')->group(function () {
         Route::get('/', [BlockController::class, 'index']);
         Route::post('/', [BlockController::class, 'store']);
@@ -57,5 +58,9 @@ Route::middleware('auth:api')->group(function () {
         Route::get('{id}', [CustomerController::class, 'show']); // Lấy thông tin khách hàng theo ID
         Route::put('{id}', [CustomerController::class, 'update']); // Cập nhật thông tin khách hàng theo ID
         Route::delete('{id}', [CustomerController::class, 'destroy']); // Xóa khách hàng theo ID
+    });
+
+    Route::prefix('contracts')->group(function () {
+        Route::post('/', [ContractController::class, 'store']); // Tạo hợp đồng mới
     });
 });
