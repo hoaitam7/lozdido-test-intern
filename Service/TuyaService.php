@@ -61,6 +61,22 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
+    public function listDevices($connection): array
+    {
+        return [
+            'provider' => 'tuya',
+            'action' => 'list_devices',
+            'payload' => $connection,
+            'message' => 'TODO: define Tuya list devices flow later.',
+            'success' => false,
+            'status_code' => 501,
+            'response' => [
+                'errmsg' => 'Tuya list devices is not implemented yet.',
+            ],
+            'devices' => [],
+        ];
+    }
+
     /**
      * Placeholder cho flow tạo account customer bên Tuya.
      *

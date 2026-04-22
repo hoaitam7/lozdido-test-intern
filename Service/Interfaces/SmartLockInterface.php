@@ -20,6 +20,8 @@ interface SmartLockInterface
      */
     public function getAccessToken($owner): array;
 
+    public function listDevices($connection): array;
+
     /**
      * Tạo account hoặc định danh truy cập cho customer trên hệ thống smart lock.
      *
