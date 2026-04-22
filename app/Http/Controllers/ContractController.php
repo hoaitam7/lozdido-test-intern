@@ -77,4 +77,25 @@ class ContractController extends Controller
             201
         );
     }
+
+    /**
+     * Ket thuc hop dong dang active.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int|string  $id
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function end(Request $request, $id)
+    {
+        $contract = $this->contractRepository->end((int) $id, $request->user()->id);
+
+        if (!$contract) {
+            return $this->sendError('Khong tim thay hop dong hoac hop dong da ket thuc.', [], 404);
+        }
+
+        return $this->sendResponse(
+            new ContractResource($contract),
+            'Ket thuc hop dong thanh cong.'
+        );
+    }
 }

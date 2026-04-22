@@ -111,13 +111,70 @@ class ContractRepository implements ContractRepositoryInterface
             }
 
             return $contract->fresh([
-                'room.block', //load qh room -> block
-                'primaryCustomer', //load qh customer dai dien cua hop dong
-                'customers.room', //load qh customers -> room
+                'room.block',
+                'primaryCustomer',
+                'customers.room',
             ]);
         });
 
         $this->eventCreateTTLock($contract);
+
+        return $contract;
+    }
+
+    /**
+     * Ket thuc hop dong, xoa khach thue khoi hop dong va chuyen phong ve trang thai trong.
+     *
+     * @param  int  $id ID hop dong can ket thuc.
+     * @param  int  $householderId ID chu nha dang thao tac.
+     * @return \App\Models\Contract|null
+     */
+    public function end(int $id, int $householderId)
+    {
+        $contract = DB::transaction(function () use ($id, $householderId) {
+            $contract = Contract::with([
+                'room',
+                'customers',
+                'householder',
+            ])
+                ->where('householder_id', $householderId)
+                ->where('status', Contract::STATUS_ACTIVE)
+                ->find($id);
+
+            if (!$contract) {
+                return null;
+            }
+
+            $customerIds = $contract->customers->pluck('id')->all();
+
+            if (!empty($customerIds)) {
+                Customer::whereIn('id', $customerIds)->update([
+                    'contract_id' => null,
+                    'status' => Customer::STATUS_DELETED,
+                ]);
+            }
+
+            $contract->update([
+                'status' => Contract::STATUS_INACTIVE,
+            ]);
+
+            $hasActiveContract = Contract::where('room_id', $contract->room_id)
+                ->where('status', Contract::STATUS_ACTIVE)
+                ->exists();
+
+            if ($contract->room && !$hasActiveContract) {
+                $contract->room->update([
+                    'status' => Room::STATUS_AVAILABLE,
+                ]);
+            }
+
+            return $contract->fresh([
+                'householder',
+                'room.block',
+                'primaryCustomer',
+                'customers.room',
+            ]);
+        });
 
         return $contract;
     }
@@ -146,6 +203,18 @@ class ContractRepository implements ContractRepositoryInterface
         // -> lưu keyId, lockId, customer_id, contract_id, status=active
 
 
+    }
+
+    /**
+     * Thu hoi smart lock access khi ket thuc hop dong.
+     *
+     * @param  \App\Models\Contract  $contract Hop dong vua ket thuc.
+     * @param  \Illuminate\Support\Collection<int, \App\Models\Customer>  $customers Danh sach khach thue bi xoa khoi hop dong.
+     * @return void
+     */
+    protected function eventEndTTLock(Contract $contract, $customers): void
+    {
+        // TODO: Sau nay khi he thong ket noi smart lock, thu hoi access tai day.
     }
 
     //end contract
