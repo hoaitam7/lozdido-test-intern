@@ -3,6 +3,8 @@
 namespace Service;
 
 use App\Models\Householder;
+use App\Models\IotConnection;
+use App\Models\Device;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use Service\Interfaces\SmartLockInterface;
@@ -89,6 +91,41 @@ class TTLockService implements SmartLockInterface
             'response' => is_array($responseData) ? $responseData : [],
             'status_code' => $response->status(),
             'success' => $response->successful() && !empty($responseData['access_token']),
+        ];
+    }
+
+    public function listDevices($connection): array
+    {
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        $payload = [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'pageNo' => 1,
+            'pageSize' => 100,
+            'date' => round(microtime(true) * 1000),
+        ];
+
+        $response = Http::asForm()->get(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/lock/list',
+            $payload
+        );
+
+        $responseData = $response->json();
+        $locks = is_array($responseData) ? ($responseData['list'] ?? []) : [];
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'list_devices',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'devices' => collect($locks)->map(function ($lock) {
+                return $this->normalizeDevice($lock);
+            })->filter()->values()->all(),
+            'status_code' => $response->status(),
+            'success' => $response->successful() && is_array($responseData) && array_key_exists('list', $responseData),
         ];
     }
 
@@ -320,6 +357,19 @@ class TTLockService implements SmartLockInterface
             'clientSecret' => $config['client_secret'] ?? null,
             'username' => $config['username'],
             'password' => md5($config['password']),
+        ];
+    }
+
+    protected function normalizeDevice(array $lock): ?array
+    {
+        if (empty($lock['lockId'])) {
+            return null;
+        }
+
+        return [
+            'provider' => Device::PROVIDER_TTLOCK,
+            'lockId' => (string) $lock['lockId'],
+            'device_name' => $lock['lockAlias'] ?? $lock['lockName'] ?? ('TTLock ' . $lock['lockId']),
         ];
     }
 }
