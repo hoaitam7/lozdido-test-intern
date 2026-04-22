@@ -73,4 +73,9 @@ class Householder extends Authenticatable
     {
         return $this->hasMany(Room::class);
     }
+
+    public function iotConnections(): HasMany
+    {
+        return $this->hasMany(IotConnection::class);
+    }
 }

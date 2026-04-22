@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources;
 
-use Illuminate\Http\Resources\Json\JsonResource;
 use App\Models\Householder;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class HouseholderResource extends JsonResource
 {
@@ -16,15 +16,17 @@ class HouseholderResource extends JsonResource
     public function toArray($request)
     {
         $statusLabels = [
-            Householder::STATUS_ACTIVE   => 'Đang hoạt động',
+            Householder::STATUS_ACTIVE => 'Đang hoạt động',
             Householder::STATUS_INACTIVE => 'Ngừng hoạt động',
         ];
+
         return [
-            'id'     => $this->id,
-            'name'   => $this->name,
-            'email'  => $this->email,
-            'phone'  => $this->phone,
-            'status' => $statusLabels[$this->status] ?? 'Không xác định',
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'smartlock_account' => $this->getSmartLockAccount(),
+            'status' => $statusLabels[$this->status] ?? 'Khong xac dinh',
             'created_at' => $this->created_at ? $this->created_at->format('d-m-Y') : null,
         ];
     }

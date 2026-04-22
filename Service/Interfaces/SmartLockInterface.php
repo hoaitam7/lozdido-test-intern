@@ -13,6 +13,14 @@ interface SmartLockInterface
     public function registerHouseholder(array $data): array;
 
     /**
+     * Lấy access token cloud của nhà cung cấp từ tài khoản smart lock đã lưu.
+     *
+     * @param mixed $owner Nguồn dữ liệu chứa tài khoản smart lock, thường là householder đang đăng nhập.
+     * @return array Kết quả trả về sau khi gọi API lấy token của provider.
+     */
+    public function getAccessToken($owner): array;
+
+    /**
      * Tạo account hoặc định danh truy cập cho customer trên hệ thống smart lock.
      *
      * @param mixed $customer Thông tin customer dùng để tạo account trên provider.
