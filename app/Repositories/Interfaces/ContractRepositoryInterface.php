@@ -23,4 +23,11 @@ interface ContractRepositoryInterface
      * @return mixed
      */
     public function create(array $data, int $householderId);
+
+    /**
+     * @param  int  $id
+     * @param  int  $householderId
+     * @return mixed
+     */
+    public function end(int $id, int $householderId);
 }

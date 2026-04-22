@@ -51,5 +51,6 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/', [ContractController::class, 'index']);
         Route::post('/', [ContractController::class, 'store']);
         Route::get('{id}', [ContractController::class, 'show']);
+        Route::put('{id}/end', [ContractController::class, 'end']);
     });
 });
