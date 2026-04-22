@@ -23,9 +23,9 @@ class TTLockService implements SmartLockInterface
     }
 
     /**
-     * Placeholder cho flow tạo account customer trên TTLock ở giai đoạn sau.
+     * Placeholder cho flow tạo account khách thuê bằng API send/ekey của TTLock ở giai đoạn sau.
      *
-     * @param mixed $customer Thông tin customer dùng cho flow tạo account.
+     * @param mixed $customer Thông tin khách thuê dùng cho flow createAccount sau này.
      * @return array Kết quả tạm thời để đánh dấu flow này chưa được triển khai.
      */
     public function createAccount($customer)
@@ -41,7 +41,7 @@ class TTLockService implements SmartLockInterface
     /**
      * Gọi API register của TTLock để tạo tài khoản smart lock cho householder.
      *
-     * @param array $data Dữ liệu đầu vào gồm username/password và có thể kèm householder liên quan.
+     * @param array $data Dữ liệu đầu vào gồm username/password để tạo tài khoản TTLock cho householder.
      * @return array Kết quả trả về từ TTLock gồm request, response, status_code và trạng thái success.
      */
     public function registerHouseholder(array $data): array
@@ -62,6 +62,33 @@ class TTLockService implements SmartLockInterface
             'response' => is_array($responseData) ? $responseData : [],
             'status_code' => $response->status(),
             'success' => $response->successful() && !empty($responseData['username']),
+        ];
+    }
+
+    /**
+     * Lấy access token cloud của TTLock từ tài khoản smart lock đã lưu.
+     *
+     * @param mixed $owner Nguồn dữ liệu chứa tài khoản TTLock, thường là householder đang đăng nhập.
+     * @return array Kết quả trả về từ TTLock gồm request, response, status_code và trạng thái success.
+     */
+    public function getAccessToken($owner): array
+    {
+        $payload = $this->buildAccessTokenPayload($owner);
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/oauth2/token',
+            $payload
+        );
+
+        $responseData = $response->json();
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'get_access_token',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $response->successful() && !empty($responseData['access_token']),
         ];
     }
 
@@ -256,25 +283,43 @@ class TTLockService implements SmartLockInterface
     /**
      * Build payload đúng chuẩn của TTLock để gọi API register householder.
      *
-     * @param array $customer Dữ liệu đầu vào gồm username và password trước khi gửi sang TTLock.
+     * @param array $householder Dữ liệu đầu vào của householder gồm username và password trước khi gửi sang TTLock.
      * @return array Payload cuối cùng theo đúng format TTLock yêu cầu.
      */
-    protected function buildRegisterPayload($customer): array
+    protected function buildRegisterPayload($householder): array
     {
-        if (!is_array($customer)) {
-            throw new InvalidArgumentException('Customer data for TTLock register must be an array.');
+        if (!is_array($householder)) {
+            throw new InvalidArgumentException('Householder data for TTLock register must be an array.');
         }
 
-        if (empty($customer['username']) || empty($customer['password'])) {
-            throw new InvalidArgumentException('Username and password are required to register TTLock account.');
+        if (empty($householder['username']) || empty($householder['password'])) {
+            throw new InvalidArgumentException('Username and password are required to register TTLock householder account.');
         }
 
         return [
             'clientId' => $this->config['client_id'] ?? null,
             'clientSecret' => $this->config['client_secret'] ?? null,
-            'username' => $customer['username'],
-            'password' => md5($customer['password']),
+            'username' => $householder['username'],
+            'password' => md5($householder['password']),
             'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    /**
+     * Build payload đúng chuẩn của TTLock để gọi API oauth2/token.
+     *
+     * @param mixed $owner Nguồn dữ liệu chứa tài khoản TTLock cần lấy access token.
+     * @return array Payload cuối cùng theo đúng format TTLock yêu cầu.
+     */
+    protected function buildAccessTokenPayload($owner): array
+    {
+        $config = $this->resolveConfig($owner);
+
+        return [
+            'clientId' => $config['client_id'] ?? null,
+            'clientSecret' => $config['client_secret'] ?? null,
+            'username' => $config['username'],
+            'password' => md5($config['password']),
         ];
     }
 }

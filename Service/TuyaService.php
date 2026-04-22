@@ -41,6 +41,27 @@ class TuyaService implements SmartLockInterface
     }
 
     /**
+     * Placeholder cho flow lấy access token cloud bên Tuya.
+     *
+     * @param mixed $owner Nguồn dữ liệu chứa tài khoản smart lock cần lấy token.
+     * @return array Kết quả tạm thời để đánh dấu flow này chưa được triển khai.
+     */
+    public function getAccessToken($owner): array
+    {
+        return [
+            'provider' => 'tuya',
+            'action' => 'get_access_token',
+            'payload' => $owner,
+            'message' => 'TODO: define Tuya get access token flow later.',
+            'success' => false,
+            'status_code' => 501,
+            'response' => [
+                'errmsg' => 'Tuya get access token is not implemented yet.',
+            ],
+        ];
+    }
+
+    /**
      * Placeholder cho flow tạo account customer bên Tuya.
      *
      * @param mixed $customer Thông tin customer dùng cho flow tạo account.

@@ -8,29 +8,19 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SmartLockController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
-|
-*/
-
 Route::post('register', [AuthController::class, 'register']);
 Route::post('login', [AuthController::class, 'login']);
-
 
 Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
     Route::post('logout', [AuthController::class, 'logout']);
 
-    // Dùng tính năng khóa thông minh từ ttlock
-    Route::post('smartlock/{provider}/register-householder', [SmartLockController::class, 'registerHouseholder']);
+    Route::prefix('smartlock')->group(function () {
+        Route::post('{provider}/register-householder', [SmartLockController::class, 'registerHouseholder']);
+        Route::put('{provider}/account', [SmartLockController::class, 'updateHouseholderAccount']);
+        Route::post('{provider}/connection/token', [SmartLockController::class, 'getConnectionToken']);
+    });
 
-    // Thêm các api về blocks
     Route::prefix('blocks')->group(function () {
         Route::get('/', [BlockController::class, 'index']);
         Route::post('/', [BlockController::class, 'store']);
@@ -39,7 +29,6 @@ Route::middleware('auth:api')->group(function () {
         Route::delete('{id}', [BlockController::class, 'destroy']);
     });
 
-    // Thêm các api về rooms
     Route::prefix('rooms')->group(function () {
         Route::get('/', [RoomController::class, 'index']);
         Route::post('/', [RoomController::class, 'store']);
@@ -48,14 +37,14 @@ Route::middleware('auth:api')->group(function () {
         Route::put('{id}', [RoomController::class, 'update']);
         Route::delete('{id}', [RoomController::class, 'destroy']);
 
-        Route::get('{roomId}/customers', [CustomerController::class, 'indexByRoom']); // Lấy danh sách khách hàng theo phòng
-        Route::post('{roomId}/customers', [CustomerController::class, 'store']); // Tạo khách hàng mới trong phòng
+        Route::get('{roomId}/customers', [CustomerController::class, 'indexByRoom']);
+        Route::post('{roomId}/customers', [CustomerController::class, 'store']);
     });
 
     Route::prefix('customers')->group(function () {
-        Route::get('{id}', [CustomerController::class, 'show']); // Lấy thông tin khách hàng theo ID
-        Route::put('{id}', [CustomerController::class, 'update']); // Cập nhật thông tin khách hàng theo ID
-        Route::delete('{id}', [CustomerController::class, 'destroy']); // Xóa khách hàng theo ID
+        Route::get('{id}', [CustomerController::class, 'show']);
+        Route::put('{id}', [CustomerController::class, 'update']);
+        Route::delete('{id}', [CustomerController::class, 'destroy']);
     });
 
     Route::prefix('contracts')->group(function () {
