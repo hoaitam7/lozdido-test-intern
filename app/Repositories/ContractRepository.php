@@ -11,6 +11,42 @@ use Illuminate\Support\Facades\DB;
 class ContractRepository implements ContractRepositoryInterface
 {
     /**
+     * Lay danh sach hop dong cua chu nha dang dang nhap.
+     *
+     * @param  int  $householderId ID chu nha dang thao tac.
+     * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\Contract>
+     */
+    public function getAll(int $householderId)
+    {
+        return Contract::with([
+            'room.block',
+            'primaryCustomer',
+            'customers.room',
+        ])
+            ->where('householder_id', $householderId)
+            ->latest()
+            ->get();
+    }
+
+    /**
+     * Lay chi tiet hop dong theo ID trong pham vi chu nha dang dang nhap.
+     *
+     * @param  int  $id ID hop dong can xem.
+     * @param  int  $householderId ID chu nha dang thao tac.
+     * @return \App\Models\Contract|null
+     */
+    public function findById(int $id, int $householderId)
+    {
+        return Contract::with([
+            'room.block',
+            'primaryCustomer',
+            'customers.room',
+        ])
+            ->where('householder_id', $householderId)
+            ->find($id);
+    }
+
+    /**
      * Tao hop dong cho 1 phong, gan cac khach thue vao hop dong va cap nhat trang thai phong.
      *
      * @param  array<string, mixed>  $data Du lieu hop dong tu request.
@@ -81,7 +117,7 @@ class ContractRepository implements ContractRepositoryInterface
             ]);
         });
 
-        $this->queueSmartLockProvisioning($contract);
+        $this->eventCreateTTLock($contract);
 
         return $contract;
     }
@@ -92,7 +128,8 @@ class ContractRepository implements ContractRepositoryInterface
      * @param  \App\Models\Contract  $contract Hop dong vua tao xong.
      * @return void
      */
-    protected function queueSmartLockProvisioning(Contract $contract): void
+    ////event create account ttlock + access grant separate service TTLockService
+    protected function eventCreateTTLock(Contract $contract): void
     {
         // TODO: Sau nay code TTLock tai day.
         // 1. Lay nguoi dung ten hop dong: $contract->primaryCustomer
@@ -100,5 +137,20 @@ class ContractRepository implements ContractRepositoryInterface
         // 3. Tim thiet bi smart lock cua room hoac block
         // 4. Phan quyen truy cap sau khi tao tai khoan thanh cong
         // *de ngoai transaction vi doan nay se goi API ben ngoai.
+
+        // create contract
+        // -> tìm device/lock của room
+        // -> lấy lockId
+        // -> lấy TTLock username của customer
+        // -> gọi /v3/key/send
+        // -> lưu keyId, lockId, customer_id, contract_id, status=active
+
+
     }
+
+    //end contract
+    // -> lấy smart_lock_accesses theo contract_id
+    // -> với mỗi access có keyId
+    // -> gọi /v3/key/delete
+    // -> update status=revoked, revoked_at=now
 }

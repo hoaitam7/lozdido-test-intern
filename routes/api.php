@@ -1,14 +1,12 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SmartLockController;
-
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -61,6 +59,8 @@ Route::middleware('auth:api')->group(function () {
     });
 
     Route::prefix('contracts')->group(function () {
-        Route::post('/', [ContractController::class, 'store']); // Tạo hợp đồng mới
+        Route::get('/', [ContractController::class, 'index']);
+        Route::post('/', [ContractController::class, 'store']);
+        Route::get('{id}', [ContractController::class, 'show']);
     });
 });
