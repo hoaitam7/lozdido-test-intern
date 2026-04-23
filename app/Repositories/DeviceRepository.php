@@ -43,4 +43,23 @@ class DeviceRepository implements DeviceRepositoryInterface
             );
         })->values();
     }
+
+    public function assignToBlock(int $deviceId, int $householderId, string $provider, int $blockId)
+    {
+        $device = Device::where('id', $deviceId)
+            ->where('householder_id', $householderId)
+            ->where('provider', $provider)
+            ->where('status', '!=', Device::STATUS_DELETED)
+            ->first();
+
+        if (!$device) {
+            return null;
+        }
+
+        $device->update([
+            'block_id' => $blockId,
+        ]);
+
+        return $device->fresh();
+    }
 }
