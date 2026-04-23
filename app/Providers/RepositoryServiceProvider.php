@@ -49,6 +49,11 @@ class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Interfaces\ContractRepositoryInterface::class,
             \App\Repositories\ContractRepository::class
         );
+
+        $this->app->bind(
+            \App\Repositories\Interfaces\DeviceRepositoryInterface::class,
+            \App\Repositories\DeviceRepository::class
+        );
     }
 
     /**

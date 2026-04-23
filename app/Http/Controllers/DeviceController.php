@@ -3,24 +3,27 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\DeviceResource;
-use App\Models\Device;
-use App\Models\IotConnection;
+use App\Repositories\Interfaces\DeviceRepositoryInterface;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Service\SmartLockFactory;
 
 class DeviceController extends Controller
 {
+    protected $deviceRepository;
+
+    public function __construct(DeviceRepositoryInterface $deviceRepository)
+    {
+        $this->deviceRepository = $deviceRepository;
+    }
+
     public function index(Request $request, string $provider)
     {
-        $devices = Device::where('householder_id', $request->user()->id)
-            ->where('provider', $provider)
-            ->where('status', '!=', Device::STATUS_DELETED)
-            ->when($request->query('status'), function ($query, $status) {
-                $query->where('status', $status);
-            })
-            ->latest('id')
-            ->get();
+        $devices = $this->deviceRepository->getAll(
+            $request->user()->id,
+            $provider,
+            $request->query('status')
+        );
 
         return $this->sendResponse(
             DeviceResource::collection($devices),
@@ -32,9 +35,7 @@ class DeviceController extends Controller
     {
         $householder = $request->user();
 
-        $connection = IotConnection::where('householder_id', $householder->id)
-            ->where('provider', $provider)
-            ->first();
+        $connection = $this->deviceRepository->findConnection($householder->id, $provider);
 
         if (!$connection) {
             return $this->sendError('Chua co access token smart lock. Vui long lay token truoc khi dong bo thiet bi.', [], 422);
@@ -56,19 +57,11 @@ class DeviceController extends Controller
             );
         }
 
-        $syncedDevices = collect($result['devices'] ?? [])->map(function ($device) use ($householder, $provider) {
-            return Device::updateOrCreate(
-                [
-                    'householder_id' => $householder->id,
-                    'provider' => $provider,
-                    'lockId' => $device['lockId'],
-                ],
-                [
-                    'device_name' => $device['device_name'],
-                    'status' => Device::STATUS_ACTIVE,
-                ]
-            );
-        })->values();
+        $syncedDevices = $this->deviceRepository->syncDevices(
+            $householder->id,
+            $provider,
+            $result['devices'] ?? []
+        );
 
         return $this->sendResponse([
             'provider' => $provider,
