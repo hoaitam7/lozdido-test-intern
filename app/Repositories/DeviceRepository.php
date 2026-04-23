@@ -44,6 +44,15 @@ class DeviceRepository implements DeviceRepositoryInterface
         })->values();
     }
 
+    public function findActiveDevice(int $deviceId, int $householderId, string $provider)
+    {
+        return Device::where('id', $deviceId)
+            ->where('householder_id', $householderId)
+            ->where('provider', $provider)
+            ->where('status', Device::STATUS_ACTIVE)
+            ->first();
+    }
+
     public function assignToBlock(int $deviceId, int $householderId, string $provider, int $blockId)
     {
         $device = Device::where('id', $deviceId)

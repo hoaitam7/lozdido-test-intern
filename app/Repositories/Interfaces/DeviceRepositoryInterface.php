@@ -12,5 +12,7 @@ interface DeviceRepositoryInterface
 
     public function syncDevices(int $householderId, string $provider, array $devices);
 
+    public function findActiveDevice(int $deviceId, int $householderId, string $provider);
+
     public function assignToBlock(int $deviceId, int $householderId, string $provider, int $blockId);
 }

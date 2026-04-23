@@ -20,7 +20,31 @@ interface SmartLockInterface
      */
     public function getAccessToken($owner): array;
 
+    /**
+     * Lấy và chuẩn hóa danh sách thiết bị từ provider.
+     *
+     * @param mixed $connection Kết nối cloud đang lưu access token của provider.
+     * @return array Kết quả trả về sau khi gọi API danh sách thiết bị của provider.
+     */
     public function listDevices($connection): array;
+
+    /**
+     * Mở khóa thiết bị smart lock thông qua gateway.
+     *
+     * @param mixed $connection Kết nối cloud đang lưu access token của provider.
+     * @param mixed $device Thiết bị nội bộ đã lưu lockId của provider.
+     * @return array Kết quả trả về sau khi gọi API mở khóa của provider.
+     */
+    public function unlockDevice($connection, $device): array;
+
+    /**
+     * Khóa thiết bị smart lock thông qua gateway.
+     *
+     * @param mixed $connection Kết nối cloud đang lưu access token của provider.
+     * @param mixed $device Thiết bị nội bộ đã lưu lockId của provider.
+     * @return array Kết quả trả về sau khi gọi API khóa của provider.
+     */
+    public function lockDevice($connection, $device): array;
 
     /**
      * Tạo account hoặc định danh truy cập cho customer trên hệ thống smart lock.

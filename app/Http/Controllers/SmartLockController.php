@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterSmartLockAccountRequest;
+use App\Http\Resources\DeviceResource;
 use App\Models\Householder;
 use App\Models\IotConnection;
+use App\Repositories\Interfaces\DeviceRepositoryInterface;
 use App\Repositories\Interfaces\HouseholderRepositoryInterface;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -15,9 +17,15 @@ class SmartLockController extends Controller
     /** @var HouseholderRepositoryInterface */
     protected $householderRepository;
 
-    public function __construct(HouseholderRepositoryInterface $householderRepository)
-    {
+    /** @var DeviceRepositoryInterface */
+    protected $deviceRepository;
+
+    public function __construct(
+        HouseholderRepositoryInterface $householderRepository,
+        DeviceRepositoryInterface $deviceRepository
+    ) {
         $this->householderRepository = $householderRepository;
+        $this->deviceRepository = $deviceRepository;
     }
 
     /**
@@ -138,6 +146,68 @@ class SmartLockController extends Controller
             'connection' => $connection,
             'provider_response' => $response,
         ], 'Lấy và lưu access token smart lock thành công.');
+    }
+
+    public function unlock(Request $request, string $provider, $deviceId)
+    {
+        return $this->operateLock($request, $provider, (int) $deviceId, 'unlock');
+    }
+
+    public function lock(Request $request, string $provider, $deviceId)
+    {
+        return $this->operateLock($request, $provider, (int) $deviceId, 'lock');
+    }
+
+    /**
+     * Điều khiển khóa thông qua provider smart lock dựa trên device đã đồng bộ.
+     *
+     * @param Request $request
+     * @param string $provider
+     * @param int $deviceId
+     * @param string $action
+     * @return \Illuminate\Http\JsonResponse
+     */
+    protected function operateLock(Request $request, string $provider, int $deviceId, string $action)
+    {
+        $householderId = $request->user()->id;
+
+        $device = $this->deviceRepository->findActiveDevice($deviceId, $householderId, $provider);
+
+        if (!$device) {
+            return $this->sendError('Không tìm thấy thiết bị đang hoạt động để điều khiển.', [], 404);
+        }
+
+        $connection = $this->deviceRepository->findConnection($householderId, $provider);
+
+        if (!$connection) {
+            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi điều khiển thiết bị.', [], 422);
+        }
+
+        try {
+            $service = SmartLockFactory::make($provider);
+            $result = $action === 'unlock'
+                ? $service->unlockDevice($connection, $device)
+                : $service->lockDevice($connection, $device);
+        } catch (InvalidArgumentException $exception) {
+            return $this->sendError($exception->getMessage(), [], 400);
+        }
+
+        if (empty($result['success'])) {
+            $statusCode = (int) ($result['status_code'] ?? 400);
+
+            return $this->sendError(
+                $result['response']['errmsg'] ?? 'Điều khiển thiết bị smart lock thất bại.',
+                $result['response'] ?? [],
+                $statusCode >= 400 ? $statusCode : 400
+            );
+        }
+
+        return $this->sendResponse([
+            'provider' => $provider,
+            'action' => $action,
+            'device' => new DeviceResource($device),
+            'provider_response' => $result['response'] ?? [],
+        ], $action === 'unlock' ? 'Mở khóa thiết bị thành công.' : 'Khóa thiết bị thành công.');
     }
 
     protected function persistSmartLockAccount(

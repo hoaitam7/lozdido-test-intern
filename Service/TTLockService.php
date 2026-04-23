@@ -131,6 +131,16 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    public function unlockDevice($connection, $device): array
+    {
+        return $this->sendLockOperationRequest($connection, $device, 'unlock', '/v3/lock/unlock');
+    }
+
+    public function lockDevice($connection, $device): array
+    {
+        return $this->sendLockOperationRequest($connection, $device, 'lock', '/v3/lock/lock');
+    }
+
     /**
      * Placeholder cho flow cấp quyền mở khóa thật sự của TTLock ở giai đoạn sau.
      *
@@ -372,6 +382,49 @@ class TTLockService implements SmartLockInterface
             'provider' => Device::PROVIDER_TTLOCK,
             'lockId' => (string) $lock['lockId'],
             'device_name' => $lock['lockAlias'] ?? $lock['lockName'] ?? ('TTLock ' . $lock['lockId']),
+        ];
+    }
+
+    protected function sendLockOperationRequest($connection, $device, string $action, string $endpoint): array
+    {
+        $payload = $this->buildLockOperationPayload($connection, $device);
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . $endpoint,
+            $payload
+        );
+
+        $responseData = $response->json();
+        $isSuccess = $response->successful()
+            && is_array($responseData)
+            && isset($responseData['errcode'])
+            && (int) $responseData['errcode'] === 0;
+
+        return [
+            'provider' => 'ttlock',
+            'action' => $action . '_device',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $isSuccess,
+        ];
+    }
+
+    protected function buildLockOperationPayload($connection, $device): array
+    {
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'date' => round(microtime(true) * 1000),
         ];
     }
 }
