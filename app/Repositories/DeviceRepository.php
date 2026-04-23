@@ -20,6 +20,15 @@ class DeviceRepository implements DeviceRepositoryInterface
             ->get();
     }
 
+    public function findById(int $deviceId, int $householderId, string $provider)
+    {
+        return Device::where('id', $deviceId)
+            ->where('householder_id', $householderId)
+            ->where('provider', $provider)
+            ->where('status', '!=', Device::STATUS_DELETED)
+            ->first();
+    }
+
     public function findConnection(int $householderId, string $provider): ?IotConnection
     {
         return IotConnection::where('householder_id', $householderId)
@@ -44,20 +53,19 @@ class DeviceRepository implements DeviceRepositoryInterface
         })->values();
     }
 
-    public function assignToBlock(int $deviceId, int $householderId, string $provider, int $blockId)
+    public function assignToBlock(Device $device, int $blockId)
     {
-        $device = Device::where('id', $deviceId)
-            ->where('householder_id', $householderId)
-            ->where('provider', $provider)
-            ->where('status', '!=', Device::STATUS_DELETED)
-            ->first();
-
-        if (!$device) {
-            return null;
-        }
-
         $device->update([
             'block_id' => $blockId,
+        ]);
+
+        return $device->fresh();
+    }
+
+    public function assignToRoom(Device $device, int $roomId)
+    {
+        $device->update([
+            'room_id' => $roomId,
         ]);
 
         return $device->fresh();

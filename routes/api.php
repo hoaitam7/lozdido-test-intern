@@ -42,6 +42,9 @@ Route::middleware('auth:api')->group(function () {
 
         // Gán thiết bị smart lock đã đồng bộ vào một block của chủ trọ.
         Route::put('{provider}/devices/{deviceId}/block', [DeviceController::class, 'assignBlock']);
+
+        // Gán thiết bị smart lock đã đồng bộ vào một room của chủ trọ.
+        Route::put('{provider}/devices/{deviceId}/room', [DeviceController::class, 'assignRoom']);
     });
 
     // Nhóm API quản lý block/nhà/khu trọ.
