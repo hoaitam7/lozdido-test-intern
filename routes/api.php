@@ -48,6 +48,7 @@ Route::middleware('auth:api')->group(function () {
 
         // Khóa thiết bị smart lock.
         Route::post('{provider}/devices/{deviceId}/lock', [SmartLockController::class, 'lock']);
+
         // Gán thiết bị smart lock đã đồng bộ vào một room của chủ trọ.
         Route::put('{provider}/devices/{deviceId}/room', [DeviceController::class, 'assignRoom']);
     });

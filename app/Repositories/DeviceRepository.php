@@ -62,7 +62,7 @@ class DeviceRepository implements DeviceRepositoryInterface
             ->first();
     }
 
-    public function assignToBlock(int $deviceId, int $householderId, string $provider, int $blockId)
+    public function assignToBlock(Device $device, int $blockId)
     {
         $device->update([
             'block_id' => $blockId,

@@ -17,7 +17,6 @@ interface DeviceRepositoryInterface
 
     public function findActiveDevice(int $deviceId, int $householderId, string $provider);
 
-    public function assignToBlock(int $deviceId, int $householderId, string $provider, int $blockId);
     public function assignToBlock(Device $device, int $blockId);
 
     public function assignToRoom(Device $device, int $roomId);
