@@ -8,6 +8,7 @@ use App\Models\Device;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use Service\Interfaces\SmartLockInterface;
+use Illuminate\Support\Facades\Log;
 
 class TTLockService implements SmartLockInterface
 {
@@ -114,6 +115,7 @@ class TTLockService implements SmartLockInterface
         );
 
         $responseData = $response->json();
+        Log::info('TTLock list devices response', ['response' => $responseData]);
         $locks = is_array($responseData) ? ($responseData['list'] ?? []) : [];
 
         return [
