@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\DB;
 
 class ContractRepository implements ContractRepositoryInterface
 {
+    /**
+     * Lấy danh sách hợp đồng của chủ nhà đang đăng nhập.
+     *
+     * @param  int  $householderId ID chủ nhà đang thao tác.
+     * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\Contract>
+     */
     public function getAll(int $householderId)
     {
         return Contract::with([
@@ -22,6 +28,13 @@ class ContractRepository implements ContractRepositoryInterface
             ->get();
     }
 
+    /**
+     * Lấy chi tiết hợp đồng theo ID trong phạm vi chủ nhà đang đăng nhập.
+     *
+     * @param  int  $id ID hợp đồng cần xem.
+     * @param  int  $householderId ID chủ nhà đang thao tác.
+     * @return \App\Models\Contract|null
+     */
     public function findById(int $id, int $householderId)
     {
         return Contract::with([
@@ -33,6 +46,13 @@ class ContractRepository implements ContractRepositoryInterface
             ->find($id);
     }
 
+    /**
+     * Tạo hợp đồng cho 1 phòng, gán các khách thuê vào hợp đồng và cập nhật trạng thái phòng.
+     *
+     * @param  array<string, mixed>  $data Dữ liệu hợp đồng từ request.
+     * @param  int  $householderId ID chủ nhà đang thao tác.
+     * @return \App\Models\Contract
+     */
     public function create(array $data, int $householderId)
     {
         $contract = DB::transaction(function () use ($data, $householderId) {
@@ -46,7 +66,7 @@ class ContractRepository implements ContractRepositoryInterface
                 ->exists();
 
             if ($hasActiveContract) {
-                abort(422, 'Phong nay da co hop dong con hieu luc.');
+                abort(422, 'Phòng này đã có hợp đồng còn hiệu lực.');
             }
 
             $currentCustomers = Customer::where('room_id', $room->id)
@@ -103,6 +123,13 @@ class ContractRepository implements ContractRepositoryInterface
         return $contract;
     }
 
+    /**
+     * Kết thúc hợp đồng, xóa khách thuê khỏi hợp đồng và chuyển phòng về trạng thái trống.
+     *
+     * @param  int  $id ID hợp đồng cần kết thúc.
+     * @param  int  $householderId ID chủ nhà đang thao tác.
+     * @return \App\Models\Contract|null
+     */
     public function end(int $id, int $householderId)
     {
         $contract = DB::transaction(function () use ($id, $householderId) {

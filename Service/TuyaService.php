@@ -113,6 +113,42 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
+    public function freezeKey($connection, int $keyId): array
+    {
+        return [
+            'provider' => 'tuya',
+            'action' => 'freeze_key',
+            'payload' => [
+                'connection' => $connection,
+                'key_id' => $keyId,
+            ],
+            'message' => 'TODO: define Tuya freeze key flow later.',
+            'success' => false,
+            'status_code' => 501,
+            'response' => [
+                'errmsg' => 'Tuya freeze key is not implemented yet.',
+            ],
+        ];
+    }
+
+    public function unfreezeKey($connection, int $keyId): array
+    {
+        return [
+            'provider' => 'tuya',
+            'action' => 'unfreeze_key',
+            'payload' => [
+                'connection' => $connection,
+                'key_id' => $keyId,
+            ],
+            'message' => 'TODO: define Tuya unfreeze key flow later.',
+            'success' => false,
+            'status_code' => 501,
+            'response' => [
+                'errmsg' => 'Tuya unfreeze key is not implemented yet.',
+            ],
+        ];
+    }
+
     /**
      * Placeholder cho flow tạo account customer bên Tuya.
      *

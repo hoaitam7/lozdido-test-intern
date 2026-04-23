@@ -158,6 +158,16 @@ class SmartLockController extends Controller
         return $this->operateLock($request, $provider, (int) $deviceId, 'lock');
     }
 
+    public function freezeKey(Request $request, string $provider, $keyId)
+    {
+        return $this->operateKey($request, $provider, (int) $keyId, 'freeze');
+    }
+
+    public function unfreezeKey(Request $request, string $provider, $keyId)
+    {
+        return $this->operateKey($request, $provider, (int) $keyId, 'unfreeze');
+    }
+
     /**
      * Điều khiển khóa thông qua provider smart lock dựa trên device đã đồng bộ.
      *
@@ -208,6 +218,46 @@ class SmartLockController extends Controller
             'device' => new DeviceResource($device),
             'provider_response' => $result['response'] ?? [],
         ], $action === 'unlock' ? 'Mở khóa thiết bị thành công.' : 'Khóa thiết bị thành công.');
+    }
+
+    protected function operateKey(Request $request, string $provider, int $keyId, string $action)
+    {
+        if ($keyId <= 0) {
+            return $this->sendError('TTLock keyId không hợp lệ.', [], 422);
+        }
+
+        $householderId = $request->user()->id;
+        $connection = $this->deviceRepository->findConnection($householderId, $provider);
+
+        if (!$connection) {
+            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi thao tác quyền ekey.', [], 422);
+        }
+
+        try {
+            $service = SmartLockFactory::make($provider);
+            $result = $action === 'freeze'
+                ? $service->freezeKey($connection, $keyId)
+                : $service->unfreezeKey($connection, $keyId);
+        } catch (InvalidArgumentException $exception) {
+            return $this->sendError($exception->getMessage(), [], 400);
+        }
+
+        if (empty($result['success'])) {
+            $statusCode = (int) ($result['status_code'] ?? 400);
+
+            return $this->sendError(
+                $result['response']['errmsg'] ?? 'Thao tác quyền ekey smart lock thất bại.',
+                $result['response'] ?? [],
+                $statusCode >= 400 ? $statusCode : 400
+            );
+        }
+
+        return $this->sendResponse([
+            'provider' => $provider,
+            'action' => $action,
+            'key_id' => $keyId,
+            'provider_response' => $result['response'] ?? [],
+        ], $action === 'freeze' ? 'Khóa quyền ekey thành công.' : 'Mở khóa quyền ekey thành công.');
     }
 
     protected function persistSmartLockAccount(

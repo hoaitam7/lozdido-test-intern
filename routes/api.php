@@ -37,7 +37,7 @@ Route::middleware('auth:api')->group(function () {
         //Đồng bộ thiết bị từ provider về DB nội bộ, sau khi chủ trọ đã kết nối thành công tài khoản smart lock với hệ thống.
         Route::post('{provider}/devices/sync', [DeviceController::class, 'sync']);
 
-        // Lay danh sach thiet bi da dong bo trong DB noi bo.
+        // Lấy danh sách thiết bị đã đồng bộ trong DB nội bộ.
         Route::get('{provider}/devices', [DeviceController::class, 'index']);
 
         // Gán thiết bị smart lock đã đồng bộ vào một block của chủ trọ.
@@ -48,6 +48,12 @@ Route::middleware('auth:api')->group(function () {
 
         // Khóa thiết bị smart lock.
         Route::post('{provider}/devices/{deviceId}/lock', [SmartLockController::class, 'lock']);
+
+        // Khóa quyền ekey của khách thuê.
+        Route::post('{provider}/keys/{keyId}/freeze', [SmartLockController::class, 'freezeKey']);
+
+        // Mở khóa quyền ekey của khách thuê.
+        Route::post('{provider}/keys/{keyId}/unfreeze', [SmartLockController::class, 'unfreezeKey']);
 
         // Gán thiết bị smart lock đã đồng bộ vào một room của chủ trọ.
         Route::put('{provider}/devices/{deviceId}/room', [DeviceController::class, 'assignRoom']);

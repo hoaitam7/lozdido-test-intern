@@ -52,11 +52,11 @@ class Block extends Model
     public function getStatusLabel()
     {
         $statusLabels = [
-            self::STATUS_ACTIVE => 'Dang hoat dong',
-            self::STATUS_INACTIVE => 'Ngung hoat dong',
-            self::STATUS_DELETED => 'Da xoa',
+            self::STATUS_ACTIVE => 'Đang hoạt động',
+            self::STATUS_INACTIVE => 'Ngừng hoạt động',
+            self::STATUS_DELETED => 'Đã xóa',
         ];
 
-        return $statusLabels[$this->status] ?? 'Khong xac dinh';
+        return $statusLabels[$this->status] ?? 'Không xác định';
     }
 }

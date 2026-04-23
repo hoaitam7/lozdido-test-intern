@@ -141,6 +141,16 @@ class TTLockService implements SmartLockInterface
         return $this->sendLockOperationRequest($connection, $device, 'lock', '/v3/lock/lock');
     }
 
+    public function freezeKey($connection, int $keyId): array
+    {
+        return $this->sendKeyOperationRequest($connection, $keyId, 'freeze', '/v3/key/freeze');
+    }
+
+    public function unfreezeKey($connection, int $keyId): array
+    {
+        return $this->sendKeyOperationRequest($connection, $keyId, 'unfreeze', '/v3/key/unfreeze');
+    }
+
     /**
      * Placeholder cho flow cấp quyền mở khóa thật sự của TTLock ở giai đoạn sau.
      *
@@ -424,6 +434,49 @@ class TTLockService implements SmartLockInterface
             'clientId' => $this->config['client_id'] ?? null,
             'accessToken' => $connection->access_token,
             'lockId' => (int) $device->lockId,
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function sendKeyOperationRequest($connection, int $keyId, string $action, string $endpoint): array
+    {
+        $payload = $this->buildKeyOperationPayload($connection, $keyId);
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . $endpoint,
+            $payload
+        );
+
+        $responseData = $response->json();
+        $isSuccess = $response->successful()
+            && is_array($responseData)
+            && isset($responseData['errcode'])
+            && (int) $responseData['errcode'] === 0;
+
+        return [
+            'provider' => 'ttlock',
+            'action' => $action . '_key',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $isSuccess,
+        ];
+    }
+
+    protected function buildKeyOperationPayload($connection, int $keyId): array
+    {
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if ($keyId <= 0) {
+            throw new InvalidArgumentException('TTLock keyId is invalid.');
+        }
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'keyId' => $keyId,
             'date' => round(microtime(true) * 1000),
         ];
     }

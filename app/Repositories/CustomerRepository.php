@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class CustomerRepository implements CustomerRepositoryInterface
 {
-    // Danh sach khách hàng theo phòng
+    // Danh sách khách hàng theo phòng
     public function getByRoom(int $roomId, int $householderId)
     {
         $this->findRoom($roomId, $householderId);
@@ -133,7 +133,7 @@ class CustomerRepository implements CustomerRepositoryInterface
             ->exists();
 
         if ($hasActiveContract) {
-            abort(422, 'Khach thue dang thuoc hop dong con hieu luc nen khong the xoa.');
+            abort(422, 'Khách thuê đang thuộc hợp đồng còn hiệu lực nên không thể xóa.');
         }
 
         return DB::transaction(function () use ($customer) {
@@ -169,7 +169,7 @@ class CustomerRepository implements CustomerRepositoryInterface
             ->count();
 
         if ($activeCustomers >= $room->limit) {
-            abort(422, 'Phong da dat toi so luong khach toi da.');
+            abort(422, 'Phòng đã đạt tới số lượng khách tối đa.');
         }
     }
 

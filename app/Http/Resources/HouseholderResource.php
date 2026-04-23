@@ -26,7 +26,7 @@ class HouseholderResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'smartlock_account' => $this->getSmartLockAccount(),
-            'status' => $statusLabels[$this->status] ?? 'Khong xac dinh',
+            'status' => $statusLabels[$this->status] ?? 'Không xác định',
             'created_at' => $this->created_at ? $this->created_at->format('d-m-Y') : null,
         ];
     }

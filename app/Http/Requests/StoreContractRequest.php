@@ -16,6 +16,11 @@ class StoreContractRequest extends FormRequest
         return true;
     }
 
+    /**
+     * Rule validate cho API tạo hợp đồng.
+     *
+     * @return array<string, mixed>
+     */
     public function rules()
     {
         $customerRepository = app(CustomerRepositoryInterface::class);
