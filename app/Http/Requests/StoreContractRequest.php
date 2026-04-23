@@ -19,7 +19,7 @@ class StoreContractRequest extends FormRequest
     }
 
     /**
-     * Rule validate cho API tao hop dong.
+     * Rule validate cho API tạo hợp đồng.
      *
      * @return array<string, mixed>
      */

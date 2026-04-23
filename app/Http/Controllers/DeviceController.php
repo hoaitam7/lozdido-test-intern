@@ -40,7 +40,7 @@ class DeviceController extends Controller
 
         return $this->sendResponse(
             DeviceResource::collection($devices),
-            'Lay danh sach thiet bi thanh cong.'
+            'Lấy danh sách thiết bị thành công.'
         );
     }
 
@@ -51,7 +51,7 @@ class DeviceController extends Controller
         $connection = $this->deviceRepository->findConnection($householder->id, $provider);
 
         if (!$connection) {
-            return $this->sendError('Chua co access token smart lock. Vui long lay token truoc khi dong bo thiet bi.', [], 422);
+            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi đồng bộ thiết bị.', [], 422);
         }
 
         try {
@@ -64,7 +64,7 @@ class DeviceController extends Controller
             $statusCode = (int) ($result['status_code'] ?? 400);
 
             return $this->sendError(
-                $result['response']['errmsg'] ?? $result['message'] ?? 'Dong bo thiet bi smart lock that bai.',
+                $result['response']['errmsg'] ?? $result['message'] ?? 'Đồng bộ thiết bị smart lock thất bại.',
                 $result['response'] ?? [],
                 $statusCode >= 400 ? $statusCode : 400
             );
@@ -81,7 +81,7 @@ class DeviceController extends Controller
             'synced_count' => $syncedDevices->count(),
             'devices' => DeviceResource::collection($syncedDevices),
             'provider_response' => $result['response'] ?? [],
-        ], 'Dong bo thiet bi smart lock thanh cong.');
+        ], 'Đồng bộ thiết bị smart lock thành công.');
     }
 
     public function assignBlock(AssignDeviceToBlockRequest $request, string $provider, $deviceId)
@@ -90,7 +90,7 @@ class DeviceController extends Controller
         $blockId = (int) $request->block_id;
 
         if (!$this->blockRepository->existsActiveForHouseholder($blockId, $householderId)) {
-            return $this->sendError('Khong tim thay block de gan thiet bi.', [], 404);
+            return $this->sendError('Không tìm thấy block để gán thiết bị.', [], 404);
         }
 
         $device = $this->deviceRepository->findById(
@@ -100,12 +100,11 @@ class DeviceController extends Controller
         );
 
         if (!$device) {
-            return $this->sendError('Khong tim thay thiet bi de gan vao block.', [], 404);
+            return $this->sendError('Không tìm thấy thiết bị để gán vào block.', [], 404);
         }
 
-        // Một thiết bị chỉ được gán vào một block hoặc một room.
         if ($device->block_id || $device->room_id) {
-            return $this->sendError('Thiet bi da duoc gan vao block hoac room.', [], 422);
+            return $this->sendError('Thiết bị đã được gán vào block hoặc room.', [], 422);
         }
 
         $device = $this->deviceRepository->assignToBlock(
@@ -114,12 +113,12 @@ class DeviceController extends Controller
         );
 
         if (!$device) {
-            return $this->sendError('Khong tim thay thiet bi de gan vao block.', [], 404);
+            return $this->sendError('Không tìm thấy thiết bị để gán vào block.', [], 404);
         }
 
         return $this->sendResponse(
             new DeviceResource($device),
-            'Gan thiet bi vao block thanh cong.'
+            'Gán thiết bị vào block thành công.'
         );
     }
 
@@ -131,7 +130,7 @@ class DeviceController extends Controller
         $room = $this->roomRepository->findById($roomId, $householderId);
 
         if (!$room) {
-            return $this->sendError('Khong tim thay room de gan thiet bi.', [], 404);
+            return $this->sendError('Không tìm thấy room để gán thiết bị.', [], 404);
         }
 
         $device = $this->deviceRepository->findById(
@@ -141,12 +140,11 @@ class DeviceController extends Controller
         );
 
         if (!$device) {
-            return $this->sendError('Khong tim thay thiet bi de gan vao room.', [], 404);
+            return $this->sendError('Không tìm thấy thiết bị để gán vào room.', [], 404);
         }
 
-        // Một thiết bị chỉ được gán vào một block hoặc một room.
         if ($device->block_id || $device->room_id) {
-            return $this->sendError('Thiet bi da duoc gan vao block hoac room.', [], 422);
+            return $this->sendError('Thiết bị đã được gán vào block hoặc room.', [], 422);
         }
 
         $device = $this->deviceRepository->assignToRoom(
@@ -156,7 +154,7 @@ class DeviceController extends Controller
 
         return $this->sendResponse(
             new DeviceResource($device),
-            'Gan thiet bi vao room thanh cong.'
+            'Gán thiết bị vào room thành công.'
         );
     }
 }

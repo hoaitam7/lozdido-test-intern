@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\DB;
 class ContractRepository implements ContractRepositoryInterface
 {
     /**
-     * Lay danh sach hop dong cua chu nha dang dang nhap.
+     * Lấy danh sách hợp đồng của chủ nhà đang đăng nhập.
      *
-     * @param  int  $householderId ID chu nha dang thao tac.
+     * @param  int  $householderId ID chủ nhà đang thao tác.
      * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\Contract>
      */
     public function getAll(int $householderId)
@@ -29,10 +29,10 @@ class ContractRepository implements ContractRepositoryInterface
     }
 
     /**
-     * Lay chi tiet hop dong theo ID trong pham vi chu nha dang dang nhap.
+     * Lấy chi tiết hợp đồng theo ID trong phạm vi chủ nhà đang đăng nhập.
      *
-     * @param  int  $id ID hop dong can xem.
-     * @param  int  $householderId ID chu nha dang thao tac.
+     * @param  int  $id ID hợp đồng cần xem.
+     * @param  int  $householderId ID chủ nhà đang thao tác.
      * @return \App\Models\Contract|null
      */
     public function findById(int $id, int $householderId)
@@ -47,10 +47,10 @@ class ContractRepository implements ContractRepositoryInterface
     }
 
     /**
-     * Tao hop dong cho 1 phong, gan cac khach thue vao hop dong va cap nhat trang thai phong.
+     * Tạo hợp đồng cho 1 phòng, gán các khách thuê vào hợp đồng và cập nhật trạng thái phòng.
      *
-     * @param  array<string, mixed>  $data Du lieu hop dong tu request.
-     * @param  int  $householderId ID chu nha dang thao tac.
+     * @param  array<string, mixed>  $data Dữ liệu hợp đồng từ request.
+     * @param  int  $householderId ID chủ nhà đang thao tác.
      * @return \App\Models\Contract
      */
     public function create(array $data, int $householderId)
@@ -66,10 +66,10 @@ class ContractRepository implements ContractRepositoryInterface
                 ->exists();
 
             if ($hasActiveContract) {
-                abort(422, 'Phong nay da co hop dong con hieu luc.');
+                abort(422, 'Phòng này đã có hợp đồng còn hiệu lực.');
             }
 
-            // Gom nguoi dai dien vao danh sach customer cua hop dong.
+            // Gom người đại diện vào danh sách customer của hợp đồng.
             $customerIds = $data['customer_ids'] ?? [];
             $customerIds[] = (int) $data['customer_id'];
             $customerIds = array_values(array_unique(array_map('intval', $customerIds)));
@@ -80,11 +80,11 @@ class ContractRepository implements ContractRepositoryInterface
                 ->get();
 
             if ($customers->count() !== count($customerIds)) {
-                abort(422, 'Danh sach khach thue khong hop le cho phong nay.');
+                abort(422, 'Danh sách khách thuê không hợp lệ cho phòng này.');
             }
 
             if ($room->limit && $customers->count() > $room->limit) {
-                abort(422, 'So luong khach trong hop dong vuot qua gioi han cua phong.');
+                abort(422, 'Số lượng khách trong hợp đồng vượt quá giới hạn của phòng.');
             }
 
             $contract = Contract::create([
@@ -99,7 +99,7 @@ class ContractRepository implements ContractRepositoryInterface
                 'status' => $data['status'] ?? Contract::STATUS_ACTIVE,
             ]);
 
-            // Gan tat ca customer vao hop dong vua tao.
+            // Gán tất cả customer vào hợp đồng vừa tạo.
             Customer::whereIn('id', $customers->pluck('id')->all())->update([
                 'contract_id' => $contract->id,
             ]);
@@ -123,10 +123,10 @@ class ContractRepository implements ContractRepositoryInterface
     }
 
     /**
-     * Ket thuc hop dong, xoa khach thue khoi hop dong va chuyen phong ve trang thai trong.
+     * Kết thúc hợp đồng, xóa khách thuê khỏi hợp đồng và chuyển phòng về trạng thái trống.
      *
-     * @param  int  $id ID hop dong can ket thuc.
-     * @param  int  $householderId ID chu nha dang thao tac.
+     * @param  int  $id ID hợp đồng cần kết thúc.
+     * @param  int  $householderId ID chủ nhà đang thao tác.
      * @return \App\Models\Contract|null
      */
     public function end(int $id, int $householderId)
@@ -180,20 +180,20 @@ class ContractRepository implements ContractRepositoryInterface
     }
 
     /**
-     * Noi goi sang SmartLockService.
+     * Nơi gọi sang SmartLockService.
      *
-     * @param  \App\Models\Contract  $contract Hop dong vua tao xong.
+     * @param  \App\Models\Contract  $contract Hợp đồng vừa tạo xong.
      * @return void
      */
     ////event create account ttlock + access grant separate service TTLockService
     protected function eventCreateTTLock(Contract $contract): void
     {
-        // TODO: Sau nay code TTLock tai day.
-        // 1. Lay nguoi dung ten hop dong: $contract->primaryCustomer
-        // 2. Goi service TTLock de tao tai khoan cho khach thue
-        // 3. Tim thiet bi smart lock cua room hoac block
-        // 4. Phan quyen truy cap sau khi tao tai khoan thanh cong
-        // *de ngoai transaction vi doan nay se goi API ben ngoai.
+        // TODO: Sau này code TTLock tại đây.
+        // 1. Lấy người dùng tên hợp đồng: $contract->primaryCustomer
+        // 2. Gọi service TTLock để tạo tài khoản cho khách thuê
+        // 3. Tìm thiết bị smart lock của room hoặc block
+        // 4. Phân quyền truy cập sau khi tạo tài khoản thành công
+        // *để ngoài transaction vì đoạn này sẽ gọi API bên ngoài.
 
         // create contract
         // -> tìm device/lock của room
@@ -206,15 +206,15 @@ class ContractRepository implements ContractRepositoryInterface
     }
 
     /**
-     * Thu hoi smart lock access khi ket thuc hop dong.
+     * Thu hồi smart lock access khi kết thúc hợp đồng.
      *
-     * @param  \App\Models\Contract  $contract Hop dong vua ket thuc.
-     * @param  \Illuminate\Support\Collection<int, \App\Models\Customer>  $customers Danh sach khach thue bi xoa khoi hop dong.
+     * @param  \App\Models\Contract  $contract Hợp đồng vừa kết thúc.
+     * @param  \Illuminate\Support\Collection<int, \App\Models\Customer>  $customers Danh sách khách thuê bị xóa khỏi hợp đồng.
      * @return void
      */
     protected function eventEndTTLock(Contract $contract, $customers): void
     {
-        // TODO: Sau nay khi he thong ket noi smart lock, thu hoi access tai day.
+        // TODO: Sau này khi hệ thống kết nối smart lock, thu hồi access tại đây.
     }
 
     //end contract

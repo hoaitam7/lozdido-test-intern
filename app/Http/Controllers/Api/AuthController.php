@@ -45,7 +45,7 @@ class AuthController extends Controller
 
             return $this->sendResponse([
                 'user'  => new HouseholderResource($householder),
-                'token' => $token
+                'token' => $token,
             ], 'Đăng nhập thành công.');
         }
 

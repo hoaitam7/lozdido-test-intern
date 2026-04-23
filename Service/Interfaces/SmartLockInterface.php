@@ -46,6 +46,10 @@ interface SmartLockInterface
      */
     public function lockDevice($connection, $device): array;
 
+    public function freezeKey($connection, int $keyId): array;
+
+    public function unfreezeKey($connection, int $keyId): array;
+
     /**
      * Tạo account hoặc định danh truy cập cho customer trên hệ thống smart lock.
      *

@@ -23,7 +23,7 @@ class CustomerController extends Controller
 
         return $this->sendResponse(
             CustomerResource::collection($customers),
-            'Lay danh sach khach thue thanh cong.'
+            'Lấy danh sách khách thuê thành công.'
         );
     }
 
@@ -36,7 +36,7 @@ class CustomerController extends Controller
 
         return $this->sendResponse(
             new CustomerResource($customer),
-            'Them khach thue thanh cong.',
+            'Thêm khách thuê thành công.',
             201
         );
     }
@@ -46,7 +46,7 @@ class CustomerController extends Controller
         $customer = $this->customerRepository->findById((int) $id, $request->user()->id);
 
         if (!$customer) {
-            return $this->sendError('Khong tim thay khach thue.', [], 404);
+            return $this->sendError('Không tìm thấy khách thuê.', [], 404);
         }
 
         return $this->sendResponse(new CustomerResource($customer));
@@ -61,12 +61,12 @@ class CustomerController extends Controller
         );
 
         if (!$customer) {
-            return $this->sendError('Khong tim thay khach thue de cap nhat.', [], 404);
+            return $this->sendError('Không tìm thấy khách thuê để cập nhật.', [], 404);
         }
 
         return $this->sendResponse(
             new CustomerResource($customer),
-            'Cap nhat khach thue thanh cong.'
+            'Cập nhật khách thuê thành công.'
         );
     }
 
@@ -75,9 +75,9 @@ class CustomerController extends Controller
         $deleted = $this->customerRepository->delete((int) $id, $request->user()->id);
 
         if (!$deleted) {
-            return $this->sendError('Khong tim thay khach thue de xoa.', [], 404);
+            return $this->sendError('Không tìm thấy khách thuê để xóa.', [], 404);
         }
 
-        return $this->sendResponse([], 'Xoa mem khach thue thanh cong.');
+        return $this->sendResponse([], 'Xóa mềm khách thuê thành công.');
     }
 }

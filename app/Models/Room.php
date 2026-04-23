@@ -76,12 +76,12 @@ class Room extends Model
     public function getStatusLabel()
     {
         $statusLabels = [
-            self::STATUS_AVAILABLE => 'Con trong',
-            self::STATUS_MAINTENANCE => 'Bao tri',
-            self::STATUS_OCCUPIED => 'Da cho thue',
-            self::STATUS_DELETED => 'Da xoa',
+            self::STATUS_AVAILABLE => 'Còn trống',
+            self::STATUS_MAINTENANCE => 'Bảo trì',
+            self::STATUS_OCCUPIED => 'Đã cho thuê',
+            self::STATUS_DELETED => 'Đã xóa',
         ];
 
-        return $statusLabels[$this->status] ?? 'Khong xac dinh';
+        return $statusLabels[$this->status] ?? 'Không xác định';
     }
 }

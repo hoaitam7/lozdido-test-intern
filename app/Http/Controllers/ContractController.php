@@ -12,7 +12,7 @@ class ContractController extends Controller
     protected $contractRepository;
 
     /**
-     * @param  \App\Repositories\Interfaces\ContractRepositoryInterface  $contractRepository Repository xu ly nghiep vu hop dong.
+     * @param  \App\Repositories\Interfaces\ContractRepositoryInterface  $contractRepository Repository xử lý nghiệp vụ hợp đồng.
      */
     public function __construct(ContractRepositoryInterface $contractRepository)
     {
@@ -20,7 +20,7 @@ class ContractController extends Controller
     }
 
     /**
-     * Lay danh sach hop dong cua chu nha dang dang nhap.
+     * Lấy danh sách hợp đồng của chủ nhà đang đăng nhập.
      *
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\JsonResponse
@@ -31,12 +31,12 @@ class ContractController extends Controller
 
         return $this->sendResponse(
             ContractResource::collection($contracts),
-            'Lay danh sach hop dong thanh cong.'
+            'Lấy danh sách hợp đồng thành công.'
         );
     }
 
     /**
-     * Lay chi tiet hop dong theo ID.
+     * Lấy chi tiết hợp đồng theo ID.
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  int|string  $id
@@ -47,17 +47,17 @@ class ContractController extends Controller
         $contract = $this->contractRepository->findById((int) $id, $request->user()->id);
 
         if (!$contract) {
-            return $this->sendError('Khong tim thay hop dong.', [], 404);
+            return $this->sendError('Không tìm thấy hợp đồng.', [], 404);
         }
 
         return $this->sendResponse(
             new ContractResource($contract),
-            'Lay chi tiet hop dong thanh cong.'
+            'Lấy chi tiết hợp đồng thành công.'
         );
     }
 
     /**
-     * Tao hop dong moi va gan khach thue cho hop dong.
+     * Tạo hợp đồng mới và gán khách thuê cho hợp đồng.
      *
      * @param  \App\Http\Requests\StoreContractRequest  $request
      * @return \Illuminate\Http\JsonResponse
@@ -73,13 +73,13 @@ class ContractController extends Controller
 
         return $this->sendResponse(
             new ContractResource($contract),
-            'Tao hop dong thanh cong.',
+            'Tạo hợp đồng thành công.',
             201
         );
     }
 
     /**
-     * Ket thuc hop dong dang active.
+     * Kết thúc hợp đồng đang active.
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  int|string  $id
@@ -90,12 +90,12 @@ class ContractController extends Controller
         $contract = $this->contractRepository->end((int) $id, $request->user()->id);
 
         if (!$contract) {
-            return $this->sendError('Khong tim thay hop dong hoac hop dong da ket thuc.', [], 404);
+            return $this->sendError('Không tìm thấy hợp đồng hoặc hợp đồng đã kết thúc.', [], 404);
         }
 
         return $this->sendResponse(
             new ContractResource($contract),
-            'Ket thuc hop dong thanh cong.'
+            'Kết thúc hợp đồng thành công.'
         );
     }
 }
