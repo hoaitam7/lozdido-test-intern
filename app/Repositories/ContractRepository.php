@@ -69,28 +69,30 @@ class ContractRepository implements ContractRepositoryInterface
                 abort(422, 'Phòng này đã có hợp đồng còn hiệu lực.');
             }
 
-            // Gom người đại diện vào danh sách customer của hợp đồng.
-            $customerIds = $data['customer_ids'] ?? [];
-            $customerIds[] = (int) $data['customer_id'];
-            $customerIds = array_values(array_unique(array_map('intval', $customerIds)));
-
-            $customers = Customer::whereIn('id', $customerIds)
-                ->where('room_id', $room->id)
+            $currentCustomers = Customer::where('room_id', $room->id)
                 ->where('status', '!=', Customer::STATUS_DELETED)
-                ->get();
+                ->count();
 
-            if ($customers->count() !== count($customerIds)) {
-                abort(422, 'Danh sách khách thuê không hợp lệ cho phòng này.');
+            if ($room->limit && ($currentCustomers + 1) > $room->limit) {
+                abort(422, 'Phong da dat toi so luong khach toi da.');
             }
 
-            if ($room->limit && $customers->count() > $room->limit) {
-                abort(422, 'Số lượng khách trong hợp đồng vượt quá giới hạn của phòng.');
-            }
+            // Tạo khách thuê chính ngay trong flow tạo hợp đồng.
+            $customer = Customer::create([
+                'room_id' => $room->id,
+                'name' => $data['customer']['name'],
+                'phone' => $data['customer']['phone'] ?? null,
+                'email' => $data['customer']['email'] ?? null,
+                'id_card' => $data['customer']['id_card'] ?? null,
+                'address' => $data['customer']['address'] ?? null,
+                'notes' => $data['customer']['notes'] ?? null,
+                'status' => $data['customer']['status'] ?? Customer::STATUS_ACTIVE,
+            ]);
 
             $contract = Contract::create([
                 'room_id' => $room->id,
                 'householder_id' => $householderId,
-                'customer_id' => (int) $data['customer_id'],
+                'customer_id' => $customer->id,
                 'start_date' => $data['start_date'],
                 'end_date' => $data['end_date'],
                 'deposit' => $data['deposit'] ?? null,
@@ -99,8 +101,7 @@ class ContractRepository implements ContractRepositoryInterface
                 'status' => $data['status'] ?? Contract::STATUS_ACTIVE,
             ]);
 
-            // Gán tất cả customer vào hợp đồng vừa tạo.
-            Customer::whereIn('id', $customers->pluck('id')->all())->update([
+            $customer->update([
                 'contract_id' => $contract->id,
             ]);
 
@@ -117,7 +118,7 @@ class ContractRepository implements ContractRepositoryInterface
             ]);
         });
 
-        $this->eventCreateTTLock($contract);
+        //TODO: Send eKey cho khách thuê
 
         return $contract;
     }
@@ -176,50 +177,8 @@ class ContractRepository implements ContractRepositoryInterface
             ]);
         });
 
+        // TODO: Sau này thu hồi quyền truy cập smart lock của khách thuê trong hợp đồng tại đây.
+
         return $contract;
     }
-
-    /**
-     * Nơi gọi sang SmartLockService.
-     *
-     * @param  \App\Models\Contract  $contract Hợp đồng vừa tạo xong.
-     * @return void
-     */
-    ////event create account ttlock + access grant separate service TTLockService
-    protected function eventCreateTTLock(Contract $contract): void
-    {
-        // TODO: Sau này code TTLock tại đây.
-        // 1. Lấy người dùng tên hợp đồng: $contract->primaryCustomer
-        // 2. Gọi service TTLock để tạo tài khoản cho khách thuê
-        // 3. Tìm thiết bị smart lock của room hoặc block
-        // 4. Phân quyền truy cập sau khi tạo tài khoản thành công
-        // *để ngoài transaction vì đoạn này sẽ gọi API bên ngoài.
-
-        // create contract
-        // -> tìm device/lock của room
-        // -> lấy lockId
-        // -> lấy TTLock username của customer
-        // -> gọi /v3/key/send
-        // -> lưu keyId, lockId, customer_id, contract_id, status=active
-
-
-    }
-
-    /**
-     * Thu hồi smart lock access khi kết thúc hợp đồng.
-     *
-     * @param  \App\Models\Contract  $contract Hợp đồng vừa kết thúc.
-     * @param  \Illuminate\Support\Collection<int, \App\Models\Customer>  $customers Danh sách khách thuê bị xóa khỏi hợp đồng.
-     * @return void
-     */
-    protected function eventEndTTLock(Contract $contract, $customers): void
-    {
-        // TODO: Sau này khi hệ thống kết nối smart lock, thu hồi access tại đây.
-    }
-
-    //end contract
-    // -> lấy smart_lock_accesses theo contract_id
-    // -> với mỗi access có keyId
-    // -> gọi /v3/key/delete
-    // -> update status=revoked, revoked_at=now
 }

@@ -68,15 +68,21 @@ class CustomerRepository implements CustomerRepositoryInterface
         return $this->isUniqueValueInRoom('id_card', $idCard, $roomId, $ignoreCustomerId);
     }
 
-    // Tạo khách hàng mới và kiểm tra số lượng khách trong phòng
+    // Tạo khách hàng mới vào room, gán vào contract nếu có, send ekey nếu có smart lock
     public function create(array $data, int $householderId)
     {
         $room = $this->findRoom((int) $data['room_id'], $householderId);
         $this->ensureRoomHasCapacity($room, null);
 
-        return DB::transaction(function () use ($data, $room) {
+        $customer = DB::transaction(function () use ($data, $room) {
+            $activeContract = Contract::where('room_id', $room->id)
+                ->where('status', Contract::STATUS_ACTIVE)
+                ->latest('id')
+                ->first();
+
             $customer = Customer::create([
                 'room_id' => $data['room_id'],
+                'contract_id' => $activeContract ? $activeContract->id : null,
                 'name' => $data['name'],
                 'phone' => $data['phone'] ?? null,
                 'email' => $data['email'] ?? null,
@@ -92,6 +98,10 @@ class CustomerRepository implements CustomerRepositoryInterface
 
             return $customer->load('room');
         });
+
+        //event send eKey cho khách thuê mới
+
+        return $customer;
     }
 
     public function update(int $id, array $data, int $householderId)

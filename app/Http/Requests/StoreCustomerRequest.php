@@ -89,6 +89,7 @@ class StoreCustomerRequest extends FormRequest
             ],
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
+            'grant_smart_lock_access' => 'nullable|boolean',
             'status' => ['nullable', Rule::in([
                 Customer::STATUS_ACTIVE,
                 Customer::STATUS_INACTIVE,
