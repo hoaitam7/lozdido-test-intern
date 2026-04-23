@@ -11,4 +11,6 @@ interface DeviceRepositoryInterface
     public function findConnection(int $householderId, string $provider): ?IotConnection;
 
     public function syncDevices(int $householderId, string $provider, array $devices);
+
+    public function assignToBlock(int $deviceId, int $householderId, string $provider, int $blockId);
 }

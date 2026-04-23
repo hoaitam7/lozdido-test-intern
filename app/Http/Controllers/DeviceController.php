@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AssignDeviceToBlockRequest;
 use App\Http\Resources\DeviceResource;
+use App\Repositories\Interfaces\BlockRepositoryInterface;
 use App\Repositories\Interfaces\DeviceRepositoryInterface;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -12,9 +14,15 @@ class DeviceController extends Controller
 {
     protected $deviceRepository;
 
-    public function __construct(DeviceRepositoryInterface $deviceRepository)
+    protected $blockRepository;
+
+    public function __construct(
+        DeviceRepositoryInterface $deviceRepository,
+        BlockRepositoryInterface $blockRepository
+    )
     {
         $this->deviceRepository = $deviceRepository;
+        $this->blockRepository = $blockRepository;
     }
 
     public function index(Request $request, string $provider)
@@ -69,5 +77,31 @@ class DeviceController extends Controller
             'devices' => DeviceResource::collection($syncedDevices),
             'provider_response' => $result['response'] ?? [],
         ], 'Dong bo thiet bi smart lock thanh cong.');
+    }
+
+    public function assignBlock(AssignDeviceToBlockRequest $request, string $provider, $deviceId)
+    {
+        $householderId = $request->user()->id;
+        $blockId = (int) $request->block_id;
+
+        if (!$this->blockRepository->existsActiveForHouseholder($blockId, $householderId)) {
+            return $this->sendError('Khong tim thay block de gan thiet bi.', [], 404);
+        }
+
+        $device = $this->deviceRepository->assignToBlock(
+            (int) $deviceId,
+            $householderId,
+            $provider,
+            $blockId
+        );
+
+        if (!$device) {
+            return $this->sendError('Khong tim thay thiet bi de gan vao block.', [], 404);
+        }
+
+        return $this->sendResponse(
+            new DeviceResource($device),
+            'Gan thiet bi vao block thanh cong.'
+        );
     }
 }

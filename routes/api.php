@@ -39,6 +39,9 @@ Route::middleware('auth:api')->group(function () {
 
         // Lay danh sach thiet bi da dong bo trong DB noi bo.
         Route::get('{provider}/devices', [DeviceController::class, 'index']);
+
+        // Gán thiết bị smart lock đã đồng bộ vào một block của chủ trọ.
+        Route::put('{provider}/devices/{deviceId}/block', [DeviceController::class, 'assignBlock']);
     });
 
     // Nhóm API quản lý block/nhà/khu trọ.
