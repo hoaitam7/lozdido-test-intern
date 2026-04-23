@@ -5,26 +5,21 @@ namespace App\Http\Requests;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
+use App\Repositories\Interfaces\CustomerRepositoryInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreContractRequest extends FormRequest
 {
-    /**
-     * @return bool
-     */
     public function authorize()
     {
         return true;
     }
 
-    /**
-     * Rule validate cho API tao hop dong.
-     *
-     * @return array<string, mixed>
-     */
     public function rules()
     {
+        $customerRepository = app(CustomerRepositoryInterface::class);
+
         return [
             'room_id' => [
                 'required',
@@ -33,22 +28,52 @@ class StoreContractRequest extends FormRequest
                         ->where('status', '!=', Room::STATUS_DELETED);
                 }),
             ],
-            'customer_id' => [
+            'customer' => ['required', 'array'],
+            'customer.name' => 'required|string|max:100',
+            'customer.phone' => [
                 'required',
-                Rule::exists('customers', 'id')->where(function ($query) {
-                    $query->where('room_id', $this->input('room_id'))
-                        ->where('status', '!=', Customer::STATUS_DELETED);
-                }),
+                'string',
+                'max:20',
+                'regex:/^0\d{9,10}$/',
+                function ($attribute, $value, $fail) use ($customerRepository) {
+                    $roomId = (int) $this->input('room_id');
+
+                    if ($roomId && !$customerRepository->isPhoneAvailableInRoom($value, $roomId)) {
+                        $fail('Số điện thoại đã tồn tại trong phòng này.');
+                    }
+                },
             ],
-            'customer_ids' => 'nullable|array|min:1',
-            'customer_ids.*' => [
-                'integer',
-                'distinct',
-                Rule::exists('customers', 'id')->where(function ($query) {
-                    $query->where('room_id', $this->input('room_id'))
-                        ->where('status', '!=', Customer::STATUS_DELETED);
-                }),
+            'customer.email' => [
+                'nullable',
+                'email',
+                'max:255',
+                function ($attribute, $value, $fail) use ($customerRepository) {
+                    $roomId = (int) $this->input('room_id');
+
+                    if ($roomId && !$customerRepository->isEmailAvailableInRoom($value, $roomId)) {
+                        $fail('Email đã tồn tại trong phòng này.');
+                    }
+                },
             ],
+            'customer.id_card' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) use ($customerRepository) {
+                    $roomId = (int) $this->input('room_id');
+
+                    if ($roomId && !$customerRepository->isIdCardAvailableInRoom($value, $roomId)) {
+                        $fail('Số CCCD/CMND đã tồn tại trong phòng này.');
+                    }
+                },
+            ],
+            'customer.address' => 'nullable|string',
+            'customer.notes' => 'nullable|string',
+            'customer.status' => ['nullable', Rule::in([
+                Customer::STATUS_ACTIVE,
+                Customer::STATUS_INACTIVE,
+            ])],
+            'grant_smart_lock_access' => 'nullable|boolean',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'deposit' => 'nullable|numeric|min:0',
@@ -61,43 +86,30 @@ class StoreContractRequest extends FormRequest
         ];
     }
 
-    /**
-     * Thông báo validate tiếng Việt cho API tạo hợp đồng.
-     *
-     * @return array<string, string>
-     */
     public function messages()
     {
         return [
             'room_id.required' => 'Vui lòng chọn phòng.',
             'room_id.exists' => 'Phòng không tồn tại, đã bị xóa hoặc không thuộc quyền quản lý của bạn.',
-
-            'customer_id.required' => 'Vui lòng chọn khách thuê đứng tên hợp đồng.',
-            'customer_id.exists' => 'Khách thuê đứng tên hợp đồng không tồn tại, đã bị xóa hoặc không thuộc phòng này.',
-
-            'customer_ids.array' => 'Danh sách khách thuê phải là một mảng hợp lệ.',
-            'customer_ids.min' => 'Danh sách khách thuê phải có ít nhất 1 người.',
-            'customer_ids.*.integer' => 'Mỗi khách thuê trong danh sách phải là ID hợp lệ.',
-            'customer_ids.*.distinct' => 'Danh sách khách thuê không được chứa giá trị trùng lặp.',
-            'customer_ids.*.exists' => 'Một hoặc nhiều khách thuê không tồn tại, đã bị xóa hoặc không thuộc phòng này.',
-
+            'customer.required' => 'Vui lòng nhập thông tin khách thuê chính.',
+            'customer.array' => 'Thông tin khách thuê chính không hợp lệ.',
+            'customer.name.required' => 'Vui lòng nhập tên khách thuê chính.',
+            'customer.name.max' => 'Tên khách thuê chính không được vượt quá 100 ký tự.',
+            'customer.phone.regex' => 'Số điện thoại khách thuê không đúng định dạng.',
+            'customer.phone.required' => 'Vui lòng nhập số điện thoại khách thuê.',
+            'customer.email.email' => 'Email khách thuê không đúng định dạng.',
             'start_date.required' => 'Vui lòng nhập ngày bắt đầu hợp đồng.',
-            'start_date.date' => 'Ngày bắt đầu không đúng định dạng ngày.',
-
+            'start_date.date' => 'Ngày bắt đầu hợp đồng không đúng định dạng.',
             'end_date.required' => 'Vui lòng nhập ngày kết thúc hợp đồng.',
-            'end_date.date' => 'Ngày kết thúc không đúng định dạng ngày.',
+            'end_date.date' => 'Ngày kết thúc hợp đồng không đúng định dạng.',
             'end_date.after_or_equal' => 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.',
-
             'deposit.numeric' => 'Tiền cọc phải là số.',
             'deposit.min' => 'Tiền cọc không được nhỏ hơn 0.',
-
             'price.numeric' => 'Giá hợp đồng phải là số.',
             'price.min' => 'Giá hợp đồng không được nhỏ hơn 0.',
-
             'monthly_rent.required' => 'Vui lòng nhập tiền thuê hàng tháng.',
             'monthly_rent.numeric' => 'Tiền thuê hàng tháng phải là số.',
             'monthly_rent.min' => 'Tiền thuê hàng tháng không được nhỏ hơn 0.',
-
             'status.in' => 'Trạng thái hợp đồng không hợp lệ.',
         ];
     }

@@ -10,12 +10,6 @@ use Illuminate\Support\Facades\DB;
 
 class ContractRepository implements ContractRepositoryInterface
 {
-    /**
-     * Lay danh sach hop dong cua chu nha dang dang nhap.
-     *
-     * @param  int  $householderId ID chu nha dang thao tac.
-     * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\Contract>
-     */
     public function getAll(int $householderId)
     {
         return Contract::with([
@@ -28,13 +22,6 @@ class ContractRepository implements ContractRepositoryInterface
             ->get();
     }
 
-    /**
-     * Lay chi tiet hop dong theo ID trong pham vi chu nha dang dang nhap.
-     *
-     * @param  int  $id ID hop dong can xem.
-     * @param  int  $householderId ID chu nha dang thao tac.
-     * @return \App\Models\Contract|null
-     */
     public function findById(int $id, int $householderId)
     {
         return Contract::with([
@@ -46,13 +33,6 @@ class ContractRepository implements ContractRepositoryInterface
             ->find($id);
     }
 
-    /**
-     * Tao hop dong cho 1 phong, gan cac khach thue vao hop dong va cap nhat trang thai phong.
-     *
-     * @param  array<string, mixed>  $data Du lieu hop dong tu request.
-     * @param  int  $householderId ID chu nha dang thao tac.
-     * @return \App\Models\Contract
-     */
     public function create(array $data, int $householderId)
     {
         $contract = DB::transaction(function () use ($data, $householderId) {
@@ -69,28 +49,30 @@ class ContractRepository implements ContractRepositoryInterface
                 abort(422, 'Phong nay da co hop dong con hieu luc.');
             }
 
-            // Gom nguoi dai dien vao danh sach customer cua hop dong.
-            $customerIds = $data['customer_ids'] ?? [];
-            $customerIds[] = (int) $data['customer_id'];
-            $customerIds = array_values(array_unique(array_map('intval', $customerIds)));
-
-            $customers = Customer::whereIn('id', $customerIds)
-                ->where('room_id', $room->id)
+            $currentCustomers = Customer::where('room_id', $room->id)
                 ->where('status', '!=', Customer::STATUS_DELETED)
-                ->get();
+                ->count();
 
-            if ($customers->count() !== count($customerIds)) {
-                abort(422, 'Danh sach khach thue khong hop le cho phong nay.');
+            if ($room->limit && ($currentCustomers + 1) > $room->limit) {
+                abort(422, 'Phong da dat toi so luong khach toi da.');
             }
 
-            if ($room->limit && $customers->count() > $room->limit) {
-                abort(422, 'So luong khach trong hop dong vuot qua gioi han cua phong.');
-            }
+            // Tạo khách thuê chính ngay trong flow tạo hợp đồng.
+            $customer = Customer::create([
+                'room_id' => $room->id,
+                'name' => $data['customer']['name'],
+                'phone' => $data['customer']['phone'] ?? null,
+                'email' => $data['customer']['email'] ?? null,
+                'id_card' => $data['customer']['id_card'] ?? null,
+                'address' => $data['customer']['address'] ?? null,
+                'notes' => $data['customer']['notes'] ?? null,
+                'status' => $data['customer']['status'] ?? Customer::STATUS_ACTIVE,
+            ]);
 
             $contract = Contract::create([
                 'room_id' => $room->id,
                 'householder_id' => $householderId,
-                'customer_id' => (int) $data['customer_id'],
+                'customer_id' => $customer->id,
                 'start_date' => $data['start_date'],
                 'end_date' => $data['end_date'],
                 'deposit' => $data['deposit'] ?? null,
@@ -99,8 +81,7 @@ class ContractRepository implements ContractRepositoryInterface
                 'status' => $data['status'] ?? Contract::STATUS_ACTIVE,
             ]);
 
-            // Gan tat ca customer vao hop dong vua tao.
-            Customer::whereIn('id', $customers->pluck('id')->all())->update([
+            $customer->update([
                 'contract_id' => $contract->id,
             ]);
 
@@ -117,18 +98,11 @@ class ContractRepository implements ContractRepositoryInterface
             ]);
         });
 
-        $this->eventCreateTTLock($contract);
+        //TODO: Send eKey cho khách thuê
 
         return $contract;
     }
 
-    /**
-     * Ket thuc hop dong, xoa khach thue khoi hop dong va chuyen phong ve trang thai trong.
-     *
-     * @param  int  $id ID hop dong can ket thuc.
-     * @param  int  $householderId ID chu nha dang thao tac.
-     * @return \App\Models\Contract|null
-     */
     public function end(int $id, int $householderId)
     {
         $contract = DB::transaction(function () use ($id, $householderId) {
@@ -176,50 +150,8 @@ class ContractRepository implements ContractRepositoryInterface
             ]);
         });
 
+        // TODO: Sau này thu hồi quyền truy cập smart lock của khách thuê trong hợp đồng tại đây.
+
         return $contract;
     }
-
-    /**
-     * Noi goi sang SmartLockService.
-     *
-     * @param  \App\Models\Contract  $contract Hop dong vua tao xong.
-     * @return void
-     */
-    ////event create account ttlock + access grant separate service TTLockService
-    protected function eventCreateTTLock(Contract $contract): void
-    {
-        // TODO: Sau nay code TTLock tai day.
-        // 1. Lay nguoi dung ten hop dong: $contract->primaryCustomer
-        // 2. Goi service TTLock de tao tai khoan cho khach thue
-        // 3. Tim thiet bi smart lock cua room hoac block
-        // 4. Phan quyen truy cap sau khi tao tai khoan thanh cong
-        // *de ngoai transaction vi doan nay se goi API ben ngoai.
-
-        // create contract
-        // -> tìm device/lock của room
-        // -> lấy lockId
-        // -> lấy TTLock username của customer
-        // -> gọi /v3/key/send
-        // -> lưu keyId, lockId, customer_id, contract_id, status=active
-
-
-    }
-
-    /**
-     * Thu hoi smart lock access khi ket thuc hop dong.
-     *
-     * @param  \App\Models\Contract  $contract Hop dong vua ket thuc.
-     * @param  \Illuminate\Support\Collection<int, \App\Models\Customer>  $customers Danh sach khach thue bi xoa khoi hop dong.
-     * @return void
-     */
-    protected function eventEndTTLock(Contract $contract, $customers): void
-    {
-        // TODO: Sau nay khi he thong ket noi smart lock, thu hoi access tai day.
-    }
-
-    //end contract
-    // -> lấy smart_lock_accesses theo contract_id
-    // -> với mỗi access có keyId
-    // -> gọi /v3/key/delete
-    // -> update status=revoked, revoked_at=now
 }
