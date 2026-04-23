@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AssignDeviceToBlockRequest;
+use App\Http\Requests\AssignDeviceToRoomRequest;
 use App\Http\Resources\DeviceResource;
 use App\Repositories\Interfaces\BlockRepositoryInterface;
 use App\Repositories\Interfaces\DeviceRepositoryInterface;
+use App\Repositories\Interfaces\RoomRepositoryInterface;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Service\SmartLockFactory;
@@ -16,13 +18,16 @@ class DeviceController extends Controller
 
     protected $blockRepository;
 
+    protected $roomRepository;
+
     public function __construct(
         DeviceRepositoryInterface $deviceRepository,
-        BlockRepositoryInterface $blockRepository
-    )
-    {
+        BlockRepositoryInterface $blockRepository,
+        RoomRepositoryInterface $roomRepository
+    ) {
         $this->deviceRepository = $deviceRepository;
         $this->blockRepository = $blockRepository;
+        $this->roomRepository = $roomRepository;
     }
 
     public function index(Request $request, string $provider)
@@ -88,10 +93,23 @@ class DeviceController extends Controller
             return $this->sendError('Khong tim thay block de gan thiet bi.', [], 404);
         }
 
-        $device = $this->deviceRepository->assignToBlock(
+        $device = $this->deviceRepository->findById(
             (int) $deviceId,
             $householderId,
-            $provider,
+            $provider
+        );
+
+        if (!$device) {
+            return $this->sendError('Khong tim thay thiet bi de gan vao block.', [], 404);
+        }
+
+        // Một thiết bị chỉ được gán vào một block hoặc một room.
+        if ($device->block_id || $device->room_id) {
+            return $this->sendError('Thiet bi da duoc gan vao block hoac room.', [], 422);
+        }
+
+        $device = $this->deviceRepository->assignToBlock(
+            $device,
             $blockId
         );
 
@@ -102,6 +120,43 @@ class DeviceController extends Controller
         return $this->sendResponse(
             new DeviceResource($device),
             'Gan thiet bi vao block thanh cong.'
+        );
+    }
+
+    public function assignRoom(AssignDeviceToRoomRequest $request, string $provider, $deviceId)
+    {
+        $householderId = $request->user()->id;
+        $roomId = (int) $request->room_id;
+
+        $room = $this->roomRepository->findById($roomId, $householderId);
+
+        if (!$room) {
+            return $this->sendError('Khong tim thay room de gan thiet bi.', [], 404);
+        }
+
+        $device = $this->deviceRepository->findById(
+            (int) $deviceId,
+            $householderId,
+            $provider
+        );
+
+        if (!$device) {
+            return $this->sendError('Khong tim thay thiet bi de gan vao room.', [], 404);
+        }
+
+        // Một thiết bị chỉ được gán vào một block hoặc một room.
+        if ($device->block_id || $device->room_id) {
+            return $this->sendError('Thiet bi da duoc gan vao block hoac room.', [], 422);
+        }
+
+        $device = $this->deviceRepository->assignToRoom(
+            $device,
+            $room->id
+        );
+
+        return $this->sendResponse(
+            new DeviceResource($device),
+            'Gan thiet bi vao room thanh cong.'
         );
     }
 }
