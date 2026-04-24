@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Events\CustomerEkeyRequested;
+use App\Events\SmartLockAccessRevocationRequested;
+use App\Listeners\DeleteSmartLockAccessListener;
 use App\Listeners\SendCustomerEkeyListener;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
@@ -16,6 +18,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         CustomerEkeyRequested::class => [
             SendCustomerEkeyListener::class,
+        ],
+        SmartLockAccessRevocationRequested::class => [
+            DeleteSmartLockAccessListener::class,
         ],
     ];
 

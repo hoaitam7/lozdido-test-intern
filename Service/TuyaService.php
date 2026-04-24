@@ -195,7 +195,7 @@ class TuyaService implements SmartLockInterface
         return [
             'provider' => 'tuya',
             'action' => 'revoke_access',
-            'customer' => $customer,
+            'payload' => $customer,
             'device' => $device,
             'config' => $this->config,
         ];

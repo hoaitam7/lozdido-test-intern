@@ -58,6 +58,14 @@ class SendCustomerEkeyListener
                 'connection' => $connection,
                 'contract' => $contract,
             ], $device);
+
+            Log::info('Gửi eKey cho khách thuê', [
+                'customer_id' => $customer->id,
+                'contract_id' => $contract->id,
+                'device_id' => $device->id,
+                'provider' => $event->provider,
+                'result' => $result,
+            ]);
         } catch (InvalidArgumentException $exception) {
             return [
                 'success' => false,

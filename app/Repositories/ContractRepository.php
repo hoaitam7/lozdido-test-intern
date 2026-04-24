@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Events\CustomerEkeyRequested;
+use App\Events\SmartLockAccessRevocationRequested;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
@@ -114,7 +115,9 @@ class ContractRepository implements ContractRepositoryInterface
 
     public function end(int $id, int $householderId)
     {
-        $contract = DB::transaction(function () use ($id, $householderId) {
+        $endedCustomerIds = [];
+
+        $contract = DB::transaction(function () use ($id, $householderId, &$endedCustomerIds) {
             $contract = Contract::with([
                 'room',
                 'customers',
@@ -129,6 +132,7 @@ class ContractRepository implements ContractRepositoryInterface
             }
 
             $customerIds = $contract->customers->pluck('id')->all();
+            $endedCustomerIds = $customerIds;
 
             if (!empty($customerIds)) {
                 Customer::whereIn('id', $customerIds)->update([
@@ -159,7 +163,9 @@ class ContractRepository implements ContractRepositoryInterface
             ]);
         });
 
-        // TODO: Sau này thu hồi quyền truy cập smart lock của khách thuê trong hợp đồng tại đây.
+        if ($contract && !empty($endedCustomerIds)) {
+            event(new SmartLockAccessRevocationRequested($contract, $endedCustomerIds));
+        }
 
         return $contract;
     }

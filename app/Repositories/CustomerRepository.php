@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Events\CustomerEkeyRequested;
+use App\Events\SmartLockAccessRevocationRequested;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
@@ -137,15 +138,23 @@ class CustomerRepository implements CustomerRepositoryInterface
             abort(422, 'Khách thuê đang thuộc hợp đồng còn hiệu lực nên không thể xóa.');
         }
 
-        return DB::transaction(function () use ($customer) {
+        $deletedCustomer = DB::transaction(function () use ($customer) {
             $room = $customer->room;
             $customer->update([
                 'status' => Customer::STATUS_DELETED,
             ]);
             $this->syncRoomStatus($room->fresh());
 
-            return true;
+            return $customer->fresh(['room']);
         });
+
+        event(new SmartLockAccessRevocationRequested(
+            null,
+            [$deletedCustomer->id],
+            optional($deletedCustomer->room)->householder_id
+        ));
+
+        return true;
     }
 
     protected function findRoom(int $roomId, int $householderId)
