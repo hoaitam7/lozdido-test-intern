@@ -14,10 +14,8 @@ use Service\SmartLockFactory;
 
 class SmartLockController extends Controller
 {
-    /** @var HouseholderRepositoryInterface */
     protected $householderRepository;
 
-    /** @var DeviceRepositoryInterface */
     protected $deviceRepository;
 
     public function __construct(
@@ -28,13 +26,6 @@ class SmartLockController extends Controller
         $this->deviceRepository = $deviceRepository;
     }
 
-    /**
-     * Đăng ký tài khoản smart lock mới cho householder trên provider được chọn.
-     *
-     * @param RegisterSmartLockAccountRequest $request
-     * @param string $provider
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function registerHouseholder(RegisterSmartLockAccountRequest $request, string $provider)
     {
         $householder = $request->user();
@@ -71,13 +62,6 @@ class SmartLockController extends Controller
         ], 'Đăng ký tài khoản smart lock thành công.', 201);
     }
 
-    /**
-     * Cập nhật thông tin tài khoản smart lock có sẵn của householder vào DB.
-     *
-     * @param RegisterSmartLockAccountRequest $request
-     * @param string $provider
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function updateHouseholderAccount(RegisterSmartLockAccountRequest $request, string $provider)
     {
         $householder = $request->user();
@@ -101,13 +85,6 @@ class SmartLockController extends Controller
         ], 'Cập nhật tài khoản smart lock thành công.');
     }
 
-    /**
-     * Lấy access token cloud từ provider và lưu vào bảng iot_connections.
-     *
-     * @param Request $request
-     * @param string $provider
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function getConnectionToken(Request $request, string $provider)
     {
         $householder = $request->user();
@@ -168,15 +145,6 @@ class SmartLockController extends Controller
         return $this->operateKey($request, $provider, (int) $keyId, 'unfreeze');
     }
 
-    /**
-     * Điều khiển khóa thông qua provider smart lock dựa trên device đã đồng bộ.
-     *
-     * @param Request $request
-     * @param string $provider
-     * @param int $deviceId
-     * @param string $action
-     * @return \Illuminate\Http\JsonResponse
-     */
     protected function operateLock(Request $request, string $provider, int $deviceId, string $action)
     {
         $householderId = $request->user()->id;
@@ -230,7 +198,7 @@ class SmartLockController extends Controller
         $connection = $this->deviceRepository->findConnection($householderId, $provider);
 
         if (!$connection) {
-            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi thao tác quyền ekey.', [], 422);
+            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi thao tác quyền eKey.', [], 422);
         }
 
         try {
@@ -246,7 +214,7 @@ class SmartLockController extends Controller
             $statusCode = (int) ($result['status_code'] ?? 400);
 
             return $this->sendError(
-                $result['response']['errmsg'] ?? 'Thao tác quyền ekey smart lock thất bại.',
+                $result['response']['errmsg'] ?? 'Thao tác quyền eKey smart lock thất bại.',
                 $result['response'] ?? [],
                 $statusCode >= 400 ? $statusCode : 400
             );
@@ -257,7 +225,7 @@ class SmartLockController extends Controller
             'action' => $action,
             'key_id' => $keyId,
             'provider_response' => $result['response'] ?? [],
-        ], $action === 'freeze' ? 'Khóa quyền ekey thành công.' : 'Mở khóa quyền ekey thành công.');
+        ], $action === 'freeze' ? 'Khóa quyền eKey thành công.' : 'Mở khóa quyền eKey thành công.');
     }
 
     protected function persistSmartLockAccount(

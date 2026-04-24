@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Events\CustomerEkeyRequested;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
@@ -10,12 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class ContractRepository implements ContractRepositoryInterface
 {
-    /**
-     * Lấy danh sách hợp đồng của chủ nhà đang đăng nhập.
-     *
-     * @param  int  $householderId ID chủ nhà đang thao tác.
-     * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\Contract>
-     */
     public function getAll(int $householderId)
     {
         return Contract::with([
@@ -28,13 +23,6 @@ class ContractRepository implements ContractRepositoryInterface
             ->get();
     }
 
-    /**
-     * Lấy chi tiết hợp đồng theo ID trong phạm vi chủ nhà đang đăng nhập.
-     *
-     * @param  int  $id ID hợp đồng cần xem.
-     * @param  int  $householderId ID chủ nhà đang thao tác.
-     * @return \App\Models\Contract|null
-     */
     public function findById(int $id, int $householderId)
     {
         return Contract::with([
@@ -46,15 +34,10 @@ class ContractRepository implements ContractRepositoryInterface
             ->find($id);
     }
 
-    /**
-     * Tạo hợp đồng cho 1 phòng, gán các khách thuê vào hợp đồng và cập nhật trạng thái phòng.
-     *
-     * @param  array<string, mixed>  $data Dữ liệu hợp đồng từ request.
-     * @param  int  $householderId ID chủ nhà đang thao tác.
-     * @return \App\Models\Contract
-     */
     public function create(array $data, int $householderId)
     {
+        $grantSmartLockAccess = $data['grant_smart_lock_access'] ?? true;
+
         $contract = DB::transaction(function () use ($data, $householderId) {
             $room = Room::where('id', (int) $data['room_id'])
                 ->where('householder_id', $householderId)
@@ -74,11 +57,11 @@ class ContractRepository implements ContractRepositoryInterface
                 ->count();
 
             if ($room->limit && ($currentCustomers + 1) > $room->limit) {
-                abort(422, 'Phong da dat toi so luong khach toi da.');
+                abort(422, 'Phòng đã đạt tới số lượng khách tối đa.');
             }
 
             // Tạo khách thuê chính ngay trong flow tạo hợp đồng.
-            $customer = Customer::create([
+            $primaryCustomer = Customer::create([
                 'room_id' => $room->id,
                 'name' => $data['customer']['name'],
                 'phone' => $data['customer']['phone'] ?? null,
@@ -92,7 +75,7 @@ class ContractRepository implements ContractRepositoryInterface
             $contract = Contract::create([
                 'room_id' => $room->id,
                 'householder_id' => $householderId,
-                'customer_id' => $customer->id,
+                'customer_id' => $primaryCustomer->id,
                 'start_date' => $data['start_date'],
                 'end_date' => $data['end_date'],
                 'deposit' => $data['deposit'] ?? null,
@@ -101,7 +84,7 @@ class ContractRepository implements ContractRepositoryInterface
                 'status' => $data['status'] ?? Contract::STATUS_ACTIVE,
             ]);
 
-            $customer->update([
+            $primaryCustomer->update([
                 'contract_id' => $contract->id,
             ]);
 
@@ -118,18 +101,17 @@ class ContractRepository implements ContractRepositoryInterface
             ]);
         });
 
-        //TODO: Send eKey cho khách thuê
-
+        //nếu chủ nhà chọn options grant_smart_lock_access là true thì mới thực hiện send eKey
+        if ($grantSmartLockAccess && $contract->primaryCustomer) {
+            event(new CustomerEkeyRequested(
+                $contract->primaryCustomer,
+                'ttlock',
+                $contract
+            ));
+        }
         return $contract;
     }
 
-    /**
-     * Kết thúc hợp đồng, xóa khách thuê khỏi hợp đồng và chuyển phòng về trạng thái trống.
-     *
-     * @param  int  $id ID hợp đồng cần kết thúc.
-     * @param  int  $householderId ID chủ nhà đang thao tác.
-     * @return \App\Models\Contract|null
-     */
     public function end(int $id, int $householderId)
     {
         $contract = DB::transaction(function () use ($id, $householderId) {

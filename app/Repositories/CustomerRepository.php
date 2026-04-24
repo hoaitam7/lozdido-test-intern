@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Events\CustomerEkeyRequested;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
@@ -10,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class CustomerRepository implements CustomerRepositoryInterface
 {
-    // Danh sách khách hàng theo phòng
     public function getByRoom(int $roomId, int $householderId)
     {
         $this->findRoom($roomId, $householderId);
@@ -22,10 +22,9 @@ class CustomerRepository implements CustomerRepositoryInterface
             ->get();
     }
 
-    // Lấy thông tin khách hàng theo ID
     public function findById(int $id, int $householderId)
     {
-        return Customer::with('room')
+        return Customer::with(['room', 'contract'])
             ->where('status', '!=', Customer::STATUS_DELETED)
             ->whereHas('room', function ($query) use ($householderId) {
                 $query->where('householder_id', $householderId)
@@ -68,11 +67,11 @@ class CustomerRepository implements CustomerRepositoryInterface
         return $this->isUniqueValueInRoom('id_card', $idCard, $roomId, $ignoreCustomerId);
     }
 
-    // Tạo khách hàng mới vào room, gán vào contract nếu có, send ekey nếu có smart lock
     public function create(array $data, int $householderId)
     {
         $room = $this->findRoom((int) $data['room_id'], $householderId);
         $this->ensureRoomHasCapacity($room, null);
+        $grantSmartLockAccess = $data['grant_smart_lock_access'] ?? true;
 
         $customer = DB::transaction(function () use ($data, $room) {
             $activeContract = Contract::where('room_id', $room->id)
@@ -96,10 +95,12 @@ class CustomerRepository implements CustomerRepositoryInterface
                 $room->update(['status' => Room::STATUS_OCCUPIED]);
             }
 
-            return $customer->load('room');
+            return $customer->load(['room', 'contract']);
         });
 
-        //event send eKey cho khách thuê mới
+        if ($grantSmartLockAccess && $customer->contract) {
+            event(new CustomerEkeyRequested($customer, 'ttlock', $customer->contract));
+        }
 
         return $customer;
     }
