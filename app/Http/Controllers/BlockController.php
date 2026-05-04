@@ -43,7 +43,7 @@ class BlockController extends Controller
 
     public function show(Request $request, $id)
     {
-        $block = $this->blockRepository->findById((int) $id, $request->user()->id);
+        $block = $this->blockRepository->findByIdWithRoomsAndDevices((int) $id, $request->user()->id);
 
         if (!$block) {
             return $this->sendError('Không tìm thấy block.', [], 404);

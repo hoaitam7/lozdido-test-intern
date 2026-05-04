@@ -3,6 +3,8 @@
 namespace App\Repositories;
 
 use App\Models\Block;
+use App\Models\Customer;
+use App\Models\Device;
 use App\Models\Room;
 use App\Repositories\Interfaces\RoomRepositoryInterface;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,25 @@ class RoomRepository implements RoomRepositoryInterface
     public function findById(int $id, int $householderId)
     {
         return Room::with('block')
+            ->where('id', $id)
+            ->where('householder_id', $householderId)
+            ->where('status', '!=', Room::STATUS_DELETED)
+            ->first();
+    }
+
+    public function findByIdWithCustomersAndDevices(int $id, int $householderId)
+    {
+        return Room::with([
+            'block',
+            'customers' => function ($query) {
+                $query->where('status', '!=', Customer::STATUS_DELETED)
+                    ->latest('id');
+            },
+            'devices' => function ($query) {
+                $query->where('status', '!=', Device::STATUS_DELETED)
+                    ->latest('id');
+            },
+        ])
             ->where('id', $id)
             ->where('householder_id', $householderId)
             ->where('status', '!=', Room::STATUS_DELETED)

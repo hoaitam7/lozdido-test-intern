@@ -8,6 +8,8 @@ interface RoomRepositoryInterface
 
     public function findById(int $id, int $householderId);
 
+    public function findByIdWithCustomersAndDevices(int $id, int $householderId);
+
     public function existsActiveForHouseholder(int $roomId, int $householderId): bool;
 
     public function findRoomBlockId(int $roomId, int $householderId): ?int;

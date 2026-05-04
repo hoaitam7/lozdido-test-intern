@@ -53,6 +53,11 @@ class Room extends Model
         return $this->hasMany(Contract::class);
     }
 
+    public function devices(): HasMany
+    {
+        return $this->hasMany(Device::class);
+    }
+
     public function formatCreatedAt()
     {
         return $this->created_at ? $this->created_at->format('d-m-Y H:i:s') : null;

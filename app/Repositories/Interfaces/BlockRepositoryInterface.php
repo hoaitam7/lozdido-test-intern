@@ -8,6 +8,8 @@ interface BlockRepositoryInterface
 
     public function findById(int $id, int $householderId);
 
+    public function findByIdWithRoomsAndDevices(int $id, int $householderId);
+
 
     ///Kiểm tra block có tồn tại và thuộc về chủ trọ đang đăng nhập hay không.
     public function existsActiveForHouseholder(int $blockId, int $householderId): bool;

@@ -3,6 +3,8 @@
 namespace App\Repositories;
 
 use App\Models\Block;
+use App\Models\Device;
+use App\Models\Room;
 use App\Repositories\Interfaces\BlockRepositoryInterface;
 
 class BlockRepository implements BlockRepositoryInterface
@@ -18,6 +20,28 @@ class BlockRepository implements BlockRepositoryInterface
     public function findById(int $id, int $householderId)
     {
         return Block::where('id', $id)
+            ->where('householder_id', $householderId)
+            ->where('status', '!=', Block::STATUS_DELETED)
+            ->first();
+    }
+
+    public function findByIdWithRoomsAndDevices(int $id, int $householderId)
+    {
+        return Block::with([
+            'devices' => function ($query) {
+                $query->where('status', '!=', Device::STATUS_DELETED)
+                    ->latest('id');
+            },
+            'rooms' => function ($query) {
+                $query->where('status', '!=', Room::STATUS_DELETED)
+                    ->latest('id');
+            },
+            'rooms.devices' => function ($query) {
+                $query->where('status', '!=', Device::STATUS_DELETED)
+                    ->latest('id');
+            },
+        ])
+            ->where('id', $id)
             ->where('householder_id', $householderId)
             ->where('status', '!=', Block::STATUS_DELETED)
             ->first();
