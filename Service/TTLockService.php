@@ -243,12 +243,28 @@ class TTLockService implements SmartLockInterface
      */
     public function revokeAccess($customer, $device)
     {
+        $payload = $this->buildDeleteKeyPayload($customer);
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/key/delete',
+            $payload
+        );
+
+        $responseData = $response->json();
+        Log::info('TTLock delete key response', ['response' => $responseData]);
+
+        $isSuccess = $response->successful()
+            && is_array($responseData)
+            && isset($responseData['errcode'])
+            && (int) $responseData['errcode'] === 0;
+
         return [
             'provider' => 'ttlock',
             'action' => 'revoke_access',
-            'customer' => $customer,
-            'device' => $device,
-            'config' => $this->resolveConfig($customer, $device),
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $isSuccess,
         ];
     }
 
@@ -542,6 +558,31 @@ class TTLockService implements SmartLockInterface
             'clientId' => $this->config['client_id'] ?? null,
             'accessToken' => $connection->access_token,
             'keyId' => $keyId,
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildDeleteKeyPayload($payloadSource): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Du lieu thu hoi eKey khong hop le, du lieu la mang [connection, smart_lock, contract, customer].');
+        }
+
+        $connection = $payloadSource['connection'] ?? null;
+        $smartLock = $payloadSource['smart_lock'] ?? null;
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$smartLock || empty($smartLock->key_id)) {
+            throw new InvalidArgumentException('TTLock keyId not found on smart lock record.');
+        }
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'keyId' => (int) $smartLock->key_id,
             'date' => round(microtime(true) * 1000),
         ];
     }
