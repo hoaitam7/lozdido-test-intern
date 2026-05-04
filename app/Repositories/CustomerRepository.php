@@ -119,7 +119,7 @@ class CustomerRepository implements CustomerRepositoryInterface
         return $customer->fresh('room');
     }
 
-    public function delete(int $id, int $householderId)
+    public function delete(int $id, int $householderId, ?int $newPrimaryCustomerId = null)
     {
         $customer = $this->findById($id, $householderId);
 
@@ -127,23 +127,23 @@ class CustomerRepository implements CustomerRepositoryInterface
             return false;
         }
 
-        $hasActiveContract = Contract::where('status', Contract::STATUS_ACTIVE)
-            ->where(function ($query) use ($customer) {
-                $query->where('customer_id', $customer->id)
-                    ->orWhere('id', $customer->contract_id);
-            })
-            ->exists();
+        $deletedCustomer = DB::transaction(function () use ($customer, $newPrimaryCustomerId) {
+            // Tìm hợp đồng active của khách thuê
+            $activeContract = $this->resolveActiveContractForCustomer($customer);
 
-        if ($hasActiveContract) {
-            abort(422, 'Khách thuê đang thuộc hợp đồng còn hiệu lực nên không thể xóa.');
-        }
+            // Chỉ xử lý chuyển đại diện khi khách đang xóa là đại diện của hợp đồng active.
+            if ($activeContract) {
+                $this->handleActiveContractCustomerDeletion($customer, $activeContract, $newPrimaryCustomerId);
+            }
 
-        $deletedCustomer = DB::transaction(function () use ($customer) {
-            $room = $customer->room;
+            $room = $customer->room()->first();
+
             $customer->update([
+                'contract_id' => null,
                 'status' => Customer::STATUS_DELETED,
             ]);
-            $this->syncRoomStatus($room->fresh());
+
+            $this->syncRoomStatus($room ? $room->fresh() : null);
 
             return $customer->fresh(['room']);
         });
@@ -213,5 +213,58 @@ class CustomerRepository implements CustomerRepositoryInterface
                 $query->where('id', '!=', $ignoreCustomerId);
             })
             ->exists();
+    }
+
+    // Tìm hợp đồng active của khách thuê để phân nhánh flow xóa phù hợp.
+    protected function resolveActiveContractForCustomer(Customer $customer): ?Contract
+    {
+        if (!$customer->contract_id) {
+            return null;
+        }
+
+        return Contract::where('id', $customer->contract_id)
+            ->where('status', Contract::STATUS_ACTIVE)
+            ->first();
+    }
+
+    // Xử lý logic chuyển đại diện trước khi xóa nếu khách thuê đang là đại diện hợp đồng.
+    protected function handleActiveContractCustomerDeletion(
+        Customer $customer,
+        Contract $contract,
+        ?int $newPrimaryCustomerId
+    ): void {
+        $isPrimaryCustomer = (int) $contract->customer_id === (int) $customer->id;
+
+        if (!$isPrimaryCustomer) {
+            return;
+        }
+
+        $replacementCustomers = Customer::where('room_id', $customer->room_id)
+            ->where('contract_id', $contract->id)
+            ->where('status', Customer::STATUS_ACTIVE)
+            ->where('id', '!=', $customer->id)
+            ->get();
+
+        if ($replacementCustomers->isEmpty()) {
+            abort(422, 'Không thể xóa người đại diện cuối cùng của hợp đồng. Vui lòng kết thúc hợp đồng trước.');
+        }
+
+        if (!$newPrimaryCustomerId) {
+            abort(422, 'Khách thuê này đang là đại diện hợp đồng. Vui lòng chuyển đại diện trước khi xóa.');
+        }
+
+        if ($newPrimaryCustomerId === (int) $customer->id) {
+            abort(422, 'Không thể chọn chính khách thuê đang bị xóa làm đại diện mới.');
+        }
+
+        $replacementCustomer = $replacementCustomers->firstWhere('id', $newPrimaryCustomerId);
+
+        if (!$replacementCustomer) {
+            abort(422, 'Người được chọn làm đại diện mới phải là khách thuê còn hoạt động trong cùng phòng và cùng hợp đồng.');
+        }
+
+        $contract->update([
+            'customer_id' => $replacementCustomer->id,
+        ]);
     }
 }
