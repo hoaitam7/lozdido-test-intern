@@ -20,5 +20,5 @@ interface CustomerRepositoryInterface
 
     public function update(int $id, array $data, int $householderId);
 
-    public function delete(int $id, int $householderId);
+    public function delete(int $id, int $householderId, ?int $newPrimaryCustomerId = null);
 }

@@ -72,7 +72,16 @@ class CustomerController extends Controller
 
     public function destroy(Request $request, $id)
     {
-        $deleted = $this->customerRepository->delete((int) $id, $request->user()->id);
+        //id người đại diện hợp đồng mới
+        $validated = $request->validate([
+            'new_primary_customer_id' => 'nullable|integer|min:1',
+        ]);
+
+        $deleted = $this->customerRepository->delete(
+            (int) $id,
+            $request->user()->id,
+            isset($validated['new_primary_customer_id']) ? (int) $validated['new_primary_customer_id'] : null
+        );
 
         if (!$deleted) {
             return $this->sendError('Không tìm thấy khách thuê để xóa.', [], 404);
