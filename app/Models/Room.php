@@ -60,12 +60,12 @@ class Room extends Model
 
     public function formatCreatedAt()
     {
-        return $this->created_at ? $this->created_at->format('d-m-Y H:i:s') : null;
+        return $this->created_at ? $this->created_at->format('d/m/Y H:i:s') : null;
     }
 
     public function formatUpdatedAt()
     {
-        return $this->updated_at ? $this->updated_at->format('d-m-Y H:i:s') : null;
+        return $this->updated_at ? $this->updated_at->format('d/m/Y H:i:s') : null;
     }
 
     public function formatArea()

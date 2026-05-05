@@ -21,8 +21,8 @@ class Householder extends Authenticatable
     protected $hidden = ['password'];
 
     protected $casts = [
-        'created_at' => 'datetime:d-m-Y',
-        'updated_at' => 'datetime:d-m-Y',
+        'created_at' => 'datetime:d/m/Y',
+        'updated_at' => 'datetime:d/m/Y',
         'smartlock_account' => 'array',
     ];
 

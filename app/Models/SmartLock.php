@@ -24,8 +24,8 @@ class SmartLock extends Model
     ];
 
     protected $casts = [
-        'granted_at' => 'datetime',
-        'revoked_at' => 'datetime',
+        'granted_at' => 'datetime:d/m/Y H:i:s',
+        'revoked_at' => 'datetime:d/m/Y H:i:s',
     ];
 
     public function device(): BelongsTo

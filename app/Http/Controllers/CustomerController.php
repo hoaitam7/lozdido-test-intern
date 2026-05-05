@@ -21,6 +21,13 @@ class CustomerController extends Controller
     {
         $customers = $this->customerRepository->getByRoom((int) $roomId, $request->user()->id);
 
+        if ($customers->isEmpty()) {
+            return $this->sendResponse(
+                null,
+                'Chưa có khách thuê nào trong phòng này.'
+            );
+        }
+
         return $this->sendResponse(
             CustomerResource::collection($customers),
             'Lấy danh sách khách thuê thành công.'

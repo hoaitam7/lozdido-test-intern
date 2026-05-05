@@ -24,6 +24,13 @@ class RoomController extends Controller
         $blockId = $request->query('block_id') ? (int) $request->query('block_id') : null;
         $rooms = $this->roomRepository->getAll($request->user()->id, $blockId);
 
+        if ($rooms->isEmpty()) {
+            return $this->sendResponse(
+                null,
+                'Chưa có phòng nào.'
+            );
+        }
+
         return $this->sendResponse(
             RoomResource::collection($rooms),
             'Lấy danh sách room thành công.'

@@ -21,6 +21,13 @@ class BlockController extends Controller
     {
         $blocks = $this->blockRepository->getAll($request->user()->id);
 
+        if ($blocks->isEmpty()) {
+            return $this->sendResponse(
+                null,
+                'Chưa có block nào.'
+            );
+        }
+
         return $this->sendResponse(
             BlockResource::collection($blocks),
             'Lấy danh sách block thành công.'
