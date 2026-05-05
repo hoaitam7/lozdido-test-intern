@@ -9,11 +9,16 @@ trait ApiResponse
 
     public function sendResponse($result = [], string $message = "Success", int $code = 200): JsonResponse
     {
-        return response()->json([
+        $response = [
             'success' => true,
             'message' => $message,
-            'data'    => $result,
-        ], $code);
+        ];
+
+        if ($result !== null) {
+            $response['data'] = $result;
+        }
+
+        return response()->json($response, $code);
     }
 
     public function sendError(string $error, $errorMessages = [], int $code = 404): JsonResponse

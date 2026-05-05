@@ -6,14 +6,30 @@ use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
 use App\Repositories\Interfaces\CustomerRepositoryInterface;
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreContractRequest extends FormRequest
 {
+    protected $originalStartDate;
+
+    protected $originalEndDate;
+
     public function authorize()
     {
         return true;
+    }
+
+    protected function prepareForValidation()
+    {
+        $this->originalStartDate = $this->input('start_date');
+        $this->originalEndDate = $this->input('end_date');
+
+        $this->merge([
+            'start_date' => $this->normalizeVietnameseDate($this->originalStartDate),
+            'end_date' => $this->normalizeVietnameseDate($this->originalEndDate),
+        ]);
     }
 
     /**
@@ -79,8 +95,25 @@ class StoreContractRequest extends FormRequest
                 Customer::STATUS_INACTIVE,
             ])],
             'grant_smart_lock_access' => 'nullable|boolean',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
+            'start_date' => [
+                'required',
+                'date',
+                function ($attribute, $value, $fail) {
+                    if (!$this->isVietnameseDateFormat($this->originalStartDate)) {
+                        $fail('Ngày bắt đầu hợp đồng phải theo định dạng dd/mm/yyyy.');
+                    }
+                },
+            ],
+            'end_date' => [
+                'required',
+                'date',
+                'after_or_equal:start_date',
+                function ($attribute, $value, $fail) {
+                    if (!$this->isVietnameseDateFormat($this->originalEndDate)) {
+                        $fail('Ngày kết thúc hợp đồng phải theo định dạng dd/mm/yyyy.');
+                    }
+                },
+            ],
             'deposit' => 'nullable|numeric|min:0',
             'price' => 'nullable|numeric|min:0',
             'monthly_rent' => 'required|numeric|min:0',
@@ -117,5 +150,28 @@ class StoreContractRequest extends FormRequest
             'monthly_rent.min' => 'Tiền thuê hàng tháng không được nhỏ hơn 0.',
             'status.in' => 'Trạng thái hợp đồng không hợp lệ.',
         ];
+    }
+    protected function normalizeVietnameseDate($value)
+    {
+        if (!$this->isVietnameseDateFormat($value)) {
+            return $value;
+        }
+
+        return Carbon::createFromFormat('d/m/Y', $value)->format('Y-m-d');
+    }
+
+    protected function isVietnameseDateFormat($value)
+    {
+        if (!is_string($value)) {
+            return false;
+        }
+
+        try {
+            $date = Carbon::createFromFormat('d/m/Y', $value);
+        } catch (\Exception $exception) {
+            return false;
+        }
+
+        return $date !== false && $date->format('d/m/Y') === $value;
     }
 }

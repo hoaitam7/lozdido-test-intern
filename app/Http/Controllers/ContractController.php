@@ -29,6 +29,13 @@ class ContractController extends Controller
     {
         $contracts = $this->contractRepository->getAll($request->user()->id);
 
+        if ($contracts->isEmpty()) {
+            return $this->sendResponse(
+                null,
+                'Chưa có hợp đồng nào.'
+            );
+        }
+
         return $this->sendResponse(
             ContractResource::collection($contracts),
             'Lấy danh sách hợp đồng thành công.'

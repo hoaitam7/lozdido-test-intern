@@ -38,6 +38,13 @@ class DeviceController extends Controller
             $request->query('status')
         );
 
+        if ($devices->isEmpty()) {
+            return $this->sendResponse(
+                null,
+                'Chưa có thiết bị nào.'
+            );
+        }
+
         return $this->sendResponse(
             DeviceResource::collection($devices),
             'Lấy danh sách thiết bị thành công.'

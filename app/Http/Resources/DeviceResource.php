@@ -17,8 +17,8 @@ class DeviceResource extends JsonResource
             'provider' => $this->provider,
             'lockId' => $this->lockId,
             'status' => $this->status,
-            'created_at' => $this->created_at ? $this->created_at->format('d-m-Y H:i:s') : null,
-            'updated_at' => $this->updated_at ? $this->updated_at->format('d-m-Y H:i:s') : null,
+            'created_at' => $this->created_at ? $this->created_at->format('d/m/Y H:i:s') : null,
+            'updated_at' => $this->updated_at ? $this->updated_at->format('d/m/Y H:i:s') : null,
         ];
     }
 }

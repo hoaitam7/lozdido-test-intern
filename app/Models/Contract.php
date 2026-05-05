@@ -24,8 +24,8 @@ class Contract extends Model
     ];
 
     protected $casts = [
-        'start_date' => 'date:d-m-Y',
-        'end_date' => 'date:d-m-Y',
+        'start_date' => 'date:d/m/Y',
+        'end_date' => 'date:d/m/Y',
         'deposit' => 'decimal:0',
         'price' => 'decimal:0',
         'monthly_rent' => 'decimal:0',
@@ -61,11 +61,11 @@ class Contract extends Model
 
     public function formatCreatedAt()
     {
-        return $this->created_at ? $this->created_at->format('d-m-Y H:i:s') : null;
+        return $this->created_at ? $this->created_at->format('d/m/Y H:i:s') : null;
     }
 
     public function formatUpdatedAt()
     {
-        return $this->updated_at ? $this->updated_at->format('d-m-Y H:i:s') : null;
+        return $this->updated_at ? $this->updated_at->format('d/m/Y H:i:s') : null;
     }
 }
