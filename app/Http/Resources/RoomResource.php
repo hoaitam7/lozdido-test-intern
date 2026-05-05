@@ -22,6 +22,8 @@ class RoomResource extends JsonResource
             'status' => $this->status,
             'status_label' => $this->getStatusLabel(),
             'limit' => $this->limit,
+            'customers' => CustomerResource::collection($this->whenLoaded('customers')),
+            'devices' => DeviceResource::collection($this->whenLoaded('devices')),
             'created_at' => $this->formatCreatedAt(),
             'updated_at' => $this->formatUpdatedAt(),
         ];

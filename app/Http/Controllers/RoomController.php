@@ -61,7 +61,7 @@ class RoomController extends Controller
 
     public function show(Request $request, $id)
     {
-        $room = $this->roomRepository->findById((int) $id, $request->user()->id);
+        $room = $this->roomRepository->findByIdWithCustomersAndDevices((int) $id, $request->user()->id);
 
         if (!$room) {
             return $this->sendError('Không tìm thấy room.', [], 404);

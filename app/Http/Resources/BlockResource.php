@@ -17,6 +17,8 @@ class BlockResource extends JsonResource
             'description' => $this->description,
             'status' => $this->status,
             'status_label' => $this->getStatusLabel(),
+            'rooms' => RoomResource::collection($this->whenLoaded('rooms')),
+            'devices' => DeviceResource::collection($this->whenLoaded('devices')),
             'created_at' => $this->formatCreatedAt(),
             'updated_at' => $this->formatUpdatedAt(),
         ];
