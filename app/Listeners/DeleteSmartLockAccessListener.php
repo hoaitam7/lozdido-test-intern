@@ -26,13 +26,16 @@ class DeleteSmartLockAccessListener
 
         $smartLocks = SmartLock::with(['device', 'customer'])
             ->whereIn('customer_id', $customerIds)
-            ->where('unlock_type', SmartLock::UNLOCK_TYPE_EKEY)
+            ->whereIn('unlock_type', [
+                SmartLock::UNLOCK_TYPE_EKEY,
+                SmartLock::UNLOCK_TYPE_CARD,
+            ])
             ->get();
 
         if ($smartLocks->isEmpty()) {
             return [
                 'success' => true,
-                'message' => 'Không tìm thấy eKey nào cần xóa.',
+                'message' => 'Không tìm thấy quyền smart lock nào cần xóa.',
                 'deleted_count' => 0,
             ];
         }
@@ -55,7 +58,7 @@ class DeleteSmartLockAccessListener
                 if (!$connection) {
                     $errors[] = [
                         'smart_lock_id' => $smartLock->id,
-                        'message' => 'Chưa có access token smart lock để xóa eKey.',
+                        'message' => 'Chưa có access token smart lock để thu hồi quyền.',
                     ];
 
                     continue;
@@ -65,6 +68,7 @@ class DeleteSmartLockAccessListener
                     Log::warning('Smart lock row không có key_id, sẽ xóa local record.', [
                         'smart_lock_id' => $smartLock->id,
                         'customer_id' => $smartLock->customer_id,
+                        'unlock_type' => $smartLock->unlock_type,
                     ]);
 
                     $smartLock->delete();
@@ -80,17 +84,18 @@ class DeleteSmartLockAccessListener
                     'customer' => $smartLock->customer,
                 ], $smartLock->device);
 
-                Log::info('Thu hồi eKey', [
+                Log::info('Thu hồi quyền smart lock', [
                     'contract_id' => optional($event->contract)->id,
                     'smart_lock_id' => $smartLock->id,
                     'provider' => $provider,
+                    'unlock_type' => $smartLock->unlock_type,
                     'result' => $result,
                 ]);
 
                 if (empty($result['success'])) {
                     $errors[] = [
                         'smart_lock_id' => $smartLock->id,
-                        'message' => $result['response']['errmsg'] ?? $result['message'] ?? 'Xóa eKey thất bại.',
+                        'message' => $result['response']['errmsg'] ?? $result['message'] ?? 'Thu hồi quyền smart lock thất bại.',
                         'provider_response' => $result['response'] ?? [],
                     ];
 
@@ -105,15 +110,16 @@ class DeleteSmartLockAccessListener
                     'message' => $exception->getMessage(),
                 ];
             } catch (\Throwable $exception) {
-                Log::error('Thu hồi eKey thất bại.', [
+                Log::error('Thu hồi quyền smart lock thất bại.', [
                     'contract_id' => optional($event->contract)->id,
                     'smart_lock_id' => $smartLock->id,
+                    'unlock_type' => $smartLock->unlock_type,
                     'error' => $exception->getMessage(),
                 ]);
 
                 $errors[] = [
                     'smart_lock_id' => $smartLock->id,
-                    'message' => 'Thu hồi eKey thất bại.',
+                    'message' => 'Thu hồi quyền smart lock thất bại.',
                 ];
             }
         }
@@ -121,8 +127,8 @@ class DeleteSmartLockAccessListener
         return [
             'success' => empty($errors),
             'message' => empty($errors)
-                ? 'Thu hồi toàn bộ eKey thành công.'
-                : 'Đã thu hồi một phần eKey.',
+                ? 'Thu hồi toàn bộ quyền smart lock thành công.'
+                : 'Đã thu hồi một phần quyền smart lock.',
             'deleted_count' => $deletedCount,
             'errors' => $errors,
         ];

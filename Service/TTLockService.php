@@ -4,6 +4,7 @@ namespace Service;
 
 use App\Models\Device;
 use App\Models\IotConnection;
+use App\Models\SmartLock;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -442,15 +443,27 @@ class TTLockService implements SmartLockInterface
 
     public function revokeAccess($payloadSource, $device)
     {
-        $payload = $this->buildDeleteKeyPayload($payloadSource);
+        $smartLock = is_array($payloadSource) ? ($payloadSource['smart_lock'] ?? null) : null;
+        $unlockType = $smartLock->unlock_type ?? SmartLock::UNLOCK_TYPE_EKEY;
+
+        if ($unlockType === SmartLock::UNLOCK_TYPE_CARD) {
+            $payload = $this->buildDeleteCardPayload($payloadSource, $device);
+            $endpoint = '/v3/identityCard/delete';
+        } else {
+            $payload = $this->buildDeleteKeyPayload($payloadSource);
+            $endpoint = '/v3/key/delete';
+        }
 
         $response = Http::asForm()->post(
-            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/key/delete',
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . $endpoint,
             $payload
         );
 
         $responseData = $response->json();
-        Log::info('TTLock revoke access response', ['response' => $responseData]);
+        Log::info('TTLock revoke access response', [
+            'unlock_type' => $unlockType,
+            'response' => $responseData,
+        ]);
 
         $isSuccess = $response->successful()
             && is_array($responseData)
@@ -459,7 +472,7 @@ class TTLockService implements SmartLockInterface
 
         return [
             'provider' => 'ttlock',
-            'action' => 'revoke_access',
+            'action' => $unlockType === SmartLock::UNLOCK_TYPE_CARD ? 'revoke_card_access' : 'revoke_access',
             'request' => $payload,
             'response' => is_array($responseData) ? $responseData : [],
             'status_code' => $response->status(),
@@ -488,6 +501,37 @@ class TTLockService implements SmartLockInterface
             'clientId' => $this->config['client_id'] ?? null,
             'accessToken' => $connection->access_token,
             'keyId' => (int) $smartLock->key_id,
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildDeleteCardPayload($payloadSource, $device): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Dữ liệu thu hồi thẻ từ không hợp lệ, dữ liệu là mảng [connection, smart_lock, contract, customer].');
+        }
+
+        $connection = $payloadSource['connection'] ?? null;
+        $smartLock = $payloadSource['smart_lock'] ?? null;
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        if (!$smartLock || empty($smartLock->key_id)) {
+            throw new InvalidArgumentException('TTLock cardId not found on smart lock record.');
+        }
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'cardId' => (int) $smartLock->key_id,
+            'deleteType' => 2,
             'date' => round(microtime(true) * 1000),
         ];
     }
