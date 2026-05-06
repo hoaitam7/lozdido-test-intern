@@ -198,6 +198,56 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    public function freezeCardAccess($payloadSource, $device)
+    {
+        $payload = $this->buildChangeCardPeriodPayload($payloadSource, $device, 'freeze');
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/identityCard/changePeriod',
+            $payload
+        );
+
+        $responseData = $response->json();
+        Log::info('TTLock freeze card access response', ['response' => $responseData]);
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'freeze_card_access',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $response->successful()
+                && is_array($responseData)
+                && isset($responseData['errcode'])
+                && (int) $responseData['errcode'] === 0,
+        ];
+    }
+
+    public function unfreezeCardAccess($payloadSource, $device)
+    {
+        $payload = $this->buildChangeCardPeriodPayload($payloadSource, $device, 'unfreeze');
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/identityCard/changePeriod',
+            $payload
+        );
+
+        $responseData = $response->json();
+        Log::info('TTLock unfreeze card access response', ['response' => $responseData]);
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'unfreeze_card_access',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $response->successful()
+                && is_array($responseData)
+                && isset($responseData['errcode'])
+                && (int) $responseData['errcode'] === 0,
+        ];
+    }
+
     protected function buildGrantAccessPayload($payloadSource, $device): array
     {
         if (!is_array($payloadSource)) {
@@ -288,6 +338,47 @@ class TTLockService implements SmartLockInterface
             'endDate' => $period['end_date'],
             'addType' => 2,
             'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildChangeCardPeriodPayload($payloadSource, $device, string $action): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Dữ liệu đổi thời hạn thẻ từ không hợp lệ, dữ liệu là mảng [connection, smart_lock, contract].');
+        }
+
+        $connection = $payloadSource['connection'] ?? null;
+        $smartLock = $payloadSource['smart_lock'] ?? null;
+        $contract = $payloadSource['contract'] ?? null;
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        if (!$smartLock || empty($smartLock->key_id)) {
+            throw new InvalidArgumentException('TTLock cardId not found on smart lock record.');
+        }
+
+        if (!$contract || !$contract->start_date || !$contract->end_date) {
+            throw new InvalidArgumentException('Hợp đồng cần có start_date và end_date để đổi thời hạn thẻ từ.');
+        }
+
+        $period = $this->buildContractPeriod($contract);
+        $currentTime = round(microtime(true) * 1000);
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'cardId' => (int) $smartLock->key_id,
+            'startDate' => $period['start_date'],
+            'endDate' => $action === 'freeze' ? $currentTime - 1000 : $period['end_date'],
+            'changeType' => 2,
+            'date' => $currentTime,
         ];
     }
 
