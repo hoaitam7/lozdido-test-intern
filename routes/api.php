@@ -25,14 +25,11 @@ Route::middleware('auth:api')->group(function () {
 
     // Nhóm API xử lý tài khoản/kết nối smart lock theo từng provider như TTLock, Tuya.
     Route::prefix('smartlock')->group(function () {
-        // Đăng ký tài khoản smart lock cho chủ trọ theo provider.
+        // Đăng ký tài khoản smart lock và lưu access token, không lưu credential vào householder.
         Route::post('{provider}/register-householder', [SmartLockController::class, 'registerHouseholder']);
 
-        // Cập nhật thông tin tài khoản smart lock đã lưu của chủ trọ.
-        Route::put('{provider}/account', [SmartLockController::class, 'updateHouseholderAccount']);
-
-        // Lấy token/kết nối tạm thời phục vụ flow kết nối smart lock.
-        Route::post('{provider}/connection/token', [SmartLockController::class, 'getConnectionToken']);
+        // Chủ trọ cung cấp username/password tạm thời để đồng bộ access token.
+        Route::post('{provider}/sync-token', [SmartLockController::class, 'getConnectionToken']);
 
         //Đồng bộ thiết bị từ provider về DB nội bộ, sau khi chủ trọ đã kết nối thành công tài khoản smart lock với hệ thống.
         Route::post('{provider}/devices/sync', [DeviceController::class, 'sync']);

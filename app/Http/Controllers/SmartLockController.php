@@ -4,25 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterSmartLockAccountRequest;
 use App\Http\Resources\DeviceResource;
-use App\Models\Householder;
+use App\Http\Resources\SmartLockConnectionResource;
+use App\Http\Resources\SmartLockRegistrationResource;
 use App\Models\IotConnection;
 use App\Repositories\Interfaces\DeviceRepositoryInterface;
-use App\Repositories\Interfaces\HouseholderRepositoryInterface;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Service\SmartLockFactory;
 
 class SmartLockController extends Controller
 {
-    protected $householderRepository;
-
     protected $deviceRepository;
 
-    public function __construct(
-        HouseholderRepositoryInterface $householderRepository,
-        DeviceRepositoryInterface $deviceRepository
-    ) {
-        $this->householderRepository = $householderRepository;
+    public function __construct(DeviceRepositoryInterface $deviceRepository)
+    {
         $this->deviceRepository = $deviceRepository;
     }
 
@@ -31,66 +26,56 @@ class SmartLockController extends Controller
         $householder = $request->user();
 
         try {
-            $result = SmartLockFactory::make($provider)->registerHouseholder([
-                'username' => $request->username,
-                'password' => $request->password,
-                'householder' => $householder,
-            ]);
+            $service = SmartLockFactory::make($provider);
+            $registerResult = $service->registerHouseholder($request->credentials());
         } catch (InvalidArgumentException $exception) {
             return $this->sendError($exception->getMessage(), [], 400);
         }
 
-        if (empty($result['success'])) {
+        if (empty($registerResult['success'])) {
             return $this->sendError(
-                $result['response']['errmsg'] ?? 'Đăng ký tài khoản smart lock thất bại.',
-                $result['response'] ?? [],
-                $result['status_code'] ?? 400
+                $registerResult['response']['errmsg'] ?? 'Đăng ký tài khoản smart lock thất bại.',
+                $registerResult['response'] ?? [],
+                $registerResult['status_code'] ?? 400
             );
         }
 
-        $updatedHouseholder = $this->persistSmartLockAccount(
-            $householder,
-            $provider,
-            $result['response']['username'] ?? $request->username,
-            $request->password
-        );
-
-        return $this->sendResponse([
-            'provider' => $provider,
-            'smartlock_account' => $updatedHouseholder->getSmartLockAccount(),
-            'provider_response' => $result['response'] ?? [],
-        ], 'Đăng ký tài khoản smart lock thành công.', 201);
-    }
-
-    public function updateHouseholderAccount(RegisterSmartLockAccountRequest $request, string $provider)
-    {
-        $householder = $request->user();
+        $registeredUsername = $registerResult['response']['username'] ?? $request->username;
 
         try {
-            SmartLockFactory::make($provider);
+            $tokenResult = $service->getAccessToken($request->credentials($registeredUsername));
         } catch (InvalidArgumentException $exception) {
             return $this->sendError($exception->getMessage(), [], 400);
         }
 
-        $updatedHouseholder = $this->persistSmartLockAccount(
-            $householder,
-            $provider,
-            $request->username,
-            $request->password
-        );
+        if (empty($tokenResult['success'])) {
+            return $this->sendError(
+                $tokenResult['response']['errmsg'] ?? 'Đăng ký thành công nhưng lấy access token smart lock thất bại.',
+                [
+                    'register_response' => $registerResult['response'] ?? [],
+                    'token_response' => $tokenResult['response'] ?? [],
+                ],
+                $tokenResult['status_code'] ?? 400
+            );
+        }
 
-        return $this->sendResponse([
+        $connection = $this->storeConnectionToken($householder->id, $provider, $tokenResult['response']);
+
+        return $this->sendResponse((new SmartLockRegistrationResource([
             'provider' => $provider,
-            'smartlock_account' => $updatedHouseholder->getSmartLockAccount(),
-        ], 'Cập nhật tài khoản smart lock thành công.');
+            'username' => $registeredUsername,
+            'password' => $request->password(),
+            'connection' => $connection,
+            'token_response' => $tokenResult['response'] ?? [],
+        ]))->resolve($request), 'Đăng ký tài khoản smart lock và lưu access token thành công.', 201);
     }
 
-    public function getConnectionToken(Request $request, string $provider)
+    public function getConnectionToken(RegisterSmartLockAccountRequest $request, string $provider)
     {
         $householder = $request->user();
 
         try {
-            $result = SmartLockFactory::make($provider)->getAccessToken($householder);
+            $result = SmartLockFactory::make($provider)->getAccessToken($request->credentials());
         } catch (InvalidArgumentException $exception) {
             return $this->sendError($exception->getMessage(), [], 400);
         }
@@ -105,24 +90,29 @@ class SmartLockController extends Controller
 
         $response = $result['response'];
 
-        $connection = IotConnection::updateOrCreate(
-            [
-                'householder_id' => $householder->id,
-                'provider' => $provider,
-            ],
-            [
-                'access_token' => $response['access_token'],
-                'refresh_token' => $response['refresh_token'] ?? null,
-                'expires_at' => !empty($response['expires_in']) ? now()->addSeconds((int) $response['expires_in']) : null,
-                'provider_data' => null,
-            ]
-        );
+        $connection = $this->storeConnectionToken($householder->id, $provider, $response);
 
-        return $this->sendResponse([
+        return $this->sendResponse((new SmartLockConnectionResource([
             'provider' => $provider,
             'connection' => $connection,
             'provider_response' => $response,
-        ], 'Lấy và lưu access token smart lock thành công.');
+        ]))->resolve($request), 'Lấy và lưu access token smart lock thành công.');
+    }
+
+    protected function storeConnectionToken(int $householderId, string $provider, array $tokenResponse): IotConnection
+    {
+        return IotConnection::updateOrCreate(
+            [
+                'householder_id' => $householderId,
+                'provider' => $provider,
+            ],
+            [
+                'access_token' => $tokenResponse['access_token'],
+                'refresh_token' => $tokenResponse['refresh_token'] ?? null,
+                'expires_at' => !empty($tokenResponse['expires_in']) ? now()->addSeconds((int) $tokenResponse['expires_in']) : null,
+                'provider_data' => null,
+            ]
+        );
     }
 
     public function unlock(Request $request, string $provider, $deviceId)
@@ -158,7 +148,7 @@ class SmartLockController extends Controller
         $connection = $this->deviceRepository->findConnection($householderId, $provider);
 
         if (!$connection) {
-            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi điều khiển thiết bị.', [], 422);
+            return $this->sendError('Chưa có access token smart lock. Vui lòng sync token trước khi điều khiển thiết bị.', [], 422);
         }
 
         try {
@@ -198,7 +188,7 @@ class SmartLockController extends Controller
         $connection = $this->deviceRepository->findConnection($householderId, $provider);
 
         if (!$connection) {
-            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi thao tác quyền eKey.', [], 422);
+            return $this->sendError('Chưa có access token smart lock. Vui lòng sync token trước khi thao tác quyền eKey.', [], 422);
         }
 
         try {
@@ -226,21 +216,5 @@ class SmartLockController extends Controller
             'key_id' => $keyId,
             'provider_response' => $result['response'] ?? [],
         ], $action === 'freeze' ? 'Khóa quyền eKey thành công.' : 'Mở khóa quyền eKey thành công.');
-    }
-
-    protected function persistSmartLockAccount(
-        Householder $householder,
-        string $provider,
-        string $username,
-        string $password
-    ): Householder {
-        return $this->householderRepository->updateSmartLockAccount(
-            $householder->id,
-            [
-                'provider' => $provider,
-                'username' => $username,
-                'password' => $password,
-            ]
-        );
     }
 }
