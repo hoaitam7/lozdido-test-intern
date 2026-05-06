@@ -53,7 +53,12 @@ Route::middleware('auth:api')->group(function () {
         Route::post('{provider}/keys/{keyId}/unfreeze', [SmartLockController::class, 'unfreezeKey']);
 
         // Gán thiết bị smart lock đã đồng bộ vào một room của chủ trọ.
+
         Route::put('{provider}/devices/{deviceId}/room', [DeviceController::class, 'assignRoom']);
+        // Khóa quyền thẻ của khách thuê.
+        Route::post('{provider}/cards/{smartLockId}/freeze', [SmartLockController::class, 'freezeCard']);
+        // Mở khóa quyền thẻ của khách thuê.
+        Route::post('{provider}/cards/{smartLockId}/unfreeze', [SmartLockController::class, 'unfreezeCard']);
     });
 
     // Nhóm API quản lý block/nhà/khu trọ.

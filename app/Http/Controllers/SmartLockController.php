@@ -6,7 +6,9 @@ use App\Http\Requests\RegisterSmartLockAccountRequest;
 use App\Http\Resources\DeviceResource;
 use App\Http\Resources\SmartLockConnectionResource;
 use App\Http\Resources\SmartLockRegistrationResource;
+use App\Models\Contract;
 use App\Models\IotConnection;
+use App\Models\SmartLock;
 use App\Repositories\Interfaces\DeviceRepositoryInterface;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -135,6 +137,16 @@ class SmartLockController extends Controller
         return $this->operateKey($request, $provider, (int) $keyId, 'unfreeze');
     }
 
+    public function freezeCard(Request $request, string $provider, $smartLockId)
+    {
+        return $this->operateCard($request, $provider, (int) $smartLockId, 'freeze');
+    }
+
+    public function unfreezeCard(Request $request, string $provider, $smartLockId)
+    {
+        return $this->operateCard($request, $provider, (int) $smartLockId, 'unfreeze');
+    }
+
     protected function operateLock(Request $request, string $provider, int $deviceId, string $action)
     {
         $householderId = $request->user()->id;
@@ -216,5 +228,84 @@ class SmartLockController extends Controller
             'key_id' => $keyId,
             'provider_response' => $result['response'] ?? [],
         ], $action === 'freeze' ? 'Khóa quyền eKey thành công.' : 'Mở khóa quyền eKey thành công.');
+    }
+    protected function operateCard(Request $request, string $provider, int $smartLockId, string $action)
+    {
+        if ($provider !== 'ttlock') {
+            return $this->sendError('Hiện tại chỉ hỗ trợ thao tác thẻ từ cho TTLock.', [], 422);
+        }
+
+        $householderId = $request->user()->id;
+
+        $smartLock = SmartLock::with(['device', 'customer.contract'])
+            ->where('id', $smartLockId)
+            ->where('unlock_type', SmartLock::UNLOCK_TYPE_CARD)
+            ->whereHas('device', function ($query) use ($householderId, $provider) {
+                $query->where('householder_id', $householderId)
+                    ->where('provider', $provider);
+            })
+            ->first();
+
+        if (!$smartLock) {
+            return $this->sendError('Không tìm thấy thẻ từ thuộc quyền quản lý của bạn.', [], 404);
+        }
+
+        if (!$smartLock->device || $smartLock->device->status !== 'active') {
+            return $this->sendError('Thiết bị smart lock đang không hoạt động.', [], 422);
+        }
+
+        $connection = $this->deviceRepository->findConnection($householderId, $provider);
+
+        if (!$connection) {
+            return $this->sendError('Chưa có access token smart lock. Vui lòng sync token trước khi thao tác thẻ từ.', [], 422);
+        }
+
+        $contract = optional($smartLock->customer)->contract;
+
+        if (!$contract instanceof Contract) {
+            return $this->sendError('Không tìm thấy hợp đồng còn liên kết với thẻ từ này.', [], 422);
+        }
+
+        if ($action === 'unfreeze' && $contract->status !== Contract::STATUS_ACTIVE) {
+            return $this->sendError('Chỉ có thể mở đóng băng thẻ từ khi hợp đồng còn hiệu lực.', [], 422);
+        }
+
+        try {
+            $service = SmartLockFactory::make($provider);
+            $result = $action === 'freeze'
+                ? $service->freezeCardAccess([
+                    'connection' => $connection,
+                    'smart_lock' => $smartLock,
+                    'contract' => $contract,
+                ], $smartLock->device)
+                : $service->unfreezeCardAccess([
+                    'connection' => $connection,
+                    'smart_lock' => $smartLock,
+                    'contract' => $contract,
+                ], $smartLock->device);
+        } catch (InvalidArgumentException $exception) {
+            return $this->sendError($exception->getMessage(), [], 400);
+        }
+
+        if (empty($result['success'])) {
+            $statusCode = (int) ($result['status_code'] ?? 400);
+
+            return $this->sendError(
+                $result['response']['errmsg'] ?? 'Thao tác thẻ từ smart lock thất bại.',
+                $result['response'] ?? [],
+                $statusCode >= 400 ? $statusCode : 400
+            );
+        }
+
+        $smartLock->update([
+            'status' => $action === 'freeze' ? SmartLock::STATUS_FROZEN : SmartLock::STATUS_ACTIVE,
+        ]);
+
+        return $this->sendResponse([
+            'provider' => $provider,
+            'action' => $action,
+            'smart_lock_id' => $smartLock->id,
+            'provider_response' => $result['response'] ?? [],
+        ], $action === 'freeze' ? 'Đóng băng thẻ từ thành công.' : 'Mở đóng băng thẻ từ thành công.');
     }
 }
