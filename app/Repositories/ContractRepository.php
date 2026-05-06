@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Events\CustomerEkeyRequested;
+use App\Events\CustomerCardRequested;
 use App\Events\SmartLockAccessRevocationRequested;
 use App\Models\Contract;
 use App\Models\Customer;
@@ -104,11 +105,28 @@ class ContractRepository implements ContractRepositoryInterface
 
         //nếu chủ nhà chọn options grant_smart_lock_access là true thì mới thực hiện send eKey
         if ($grantSmartLockAccess && $contract->primaryCustomer) {
-            event(new CustomerEkeyRequested(
-                $contract->primaryCustomer,
-                'ttlock',
-                $contract
-            ));
+            // add eKey access
+            $grantAccessEkey = array_key_exists('grant_access_ekey', $data)
+                ? (bool) $data['grant_access_ekey']
+                : true;
+
+            if ($grantAccessEkey) {
+                event(new CustomerEkeyRequested(
+                    $contract->primaryCustomer,
+                    'ttlock',
+                    $contract
+                ));
+            }
+
+            // add card access
+            if (!empty($data['grant_access_card'])) {
+                event(new CustomerCardRequested(
+                    $contract->primaryCustomer,
+                    'ttlock',
+                    $contract,
+                    (string) $data['credential_number']
+                ));
+            }
         }
         return $contract;
     }

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SmartLock extends Model
 {
+    public const UNLOCK_TYPE_CARD = 'card';
     public const UNLOCK_TYPE_EKEY = 'ekey';
 
     public const STATUS_ACTIVE = 'active';
@@ -18,6 +19,7 @@ class SmartLock extends Model
         'customer_id',
         'unlock_type',
         'key_id',
+        'credential_number',
         'granted_at',
         'revoked_at',
         'status',
