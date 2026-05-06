@@ -2,12 +2,12 @@
 
 namespace Service;
 
-use App\Models\IotConnection;
 use App\Models\Device;
+use App\Models\IotConnection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Service\Interfaces\SmartLockInterface;
-use Illuminate\Support\Facades\Log;
 
 class TTLockService implements SmartLockInterface
 {
@@ -64,7 +64,7 @@ class TTLockService implements SmartLockInterface
     /**
      * Lấy access token cloud của TTLock từ tài khoản smart lock đã lưu.
      *
-     * @param mixed $owner Nguồn dữ liệu chứa tài khoản TTLock, thường là householder đang đăng nhập.
+     * @param mixed $credentials Nguồn dữ liệu chứa tài khoản TTLock.
      * @return array Kết quả trả về từ TTLock gồm request, response, status_code và trạng thái success.
      */
     public function getAccessToken($credentials): array
@@ -144,20 +144,18 @@ class TTLockService implements SmartLockInterface
         return $this->sendKeyOperationRequest($connection, $keyId, 'unfreeze', '/v3/key/unfreeze');
     }
 
-    ///payloadSource là mảng data gồm: connection, customer, contract
     public function grantAccess($payloadSource, $device)
     {
-        //dựng payload
         $payload = $this->buildGrantAccessPayload($payloadSource, $device);
 
-        //gọi API cấp eKey của TTLock
         $response = Http::asForm()->post(
-            'https://euapi.ttlock.com/v3/key/send',
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/key/send',
             $payload
         );
 
-        $responseData = $response->json(); //responseData sẽ chứa thông tin chi tiết về kết quả cấp eKe
+        $responseData = $response->json();
         Log::info('TTLock grant access response', ['response' => $responseData]);
+
         $isSuccess = $response->successful()
             && is_array($responseData)
             && isset($responseData['errcode'])
@@ -174,6 +172,31 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    // Thêm thẻ từ
+    public function grantCardAccess($payloadSource, $device)
+    {
+        $payload = $this->buildGrantCardAccessPayload($payloadSource, $device);
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/identityCard/add',
+            $payload
+        );
+
+        $responseData = $response->json();
+        Log::info('TTLock grant card access response', ['response' => $responseData]);
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'grant_card_access',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $response->successful()
+                && is_array($responseData)
+                && !empty($responseData['cardId']),
+        ];
+    }
+
     protected function buildGrantAccessPayload($payloadSource, $device): array
     {
         if (!is_array($payloadSource)) {
@@ -184,17 +207,14 @@ class TTLockService implements SmartLockInterface
         $connection = $payloadSource['connection'] ?? null;
         $contract = $payloadSource['contract'] ?? null;
 
-        //lấy token của chủ nhà
         if (!$connection instanceof IotConnection || empty($connection->access_token)) {
             throw new InvalidArgumentException('TTLock connection token not found.');
         }
 
-        //lấy lockId của thiết bị
         if (!$device instanceof Device || empty($device->lockId)) {
             throw new InvalidArgumentException('TTLock device lockId not found.');
         }
 
-        //xác định receiverUsername (số điện thoại của khách thuê) ||flow SDT đang k hoạt động
         if (!$customer || empty($customer->phone)) {
             throw new InvalidArgumentException('Số điện thoại của khách thuê không hợp lệ để cấp eKey.');
         }
@@ -204,33 +224,84 @@ class TTLockService implements SmartLockInterface
         }
 
         $receiverUsername = preg_replace('/^0/', '+84', $customer->phone, 1);
-        // $receiverUsername = $customer->email;
         Log::info('Normalized receiver username for TTLock eKey', ['original' => $customer->phone, 'normalized' => $receiverUsername]);
-        $period = [
-            'start_date' => $contract->start_date->startOfDay()->timestamp * 1000,
-            'end_date' => $contract->end_date->endOfDay()->timestamp * 1000,
-        ];
-        Log::info('Calculated access period for TTLock eKey', ['start_date' => $period['start_date'], 'end_date' => $period['end_date']]);
+
+        $period = $this->buildContractPeriod($contract);
+        Log::info('Calculated access period for TTLock eKey', $period);
 
         return [
             'clientId' => $this->config['client_id'] ?? null,
             'accessToken' => $connection->access_token,
             'lockId' => (int) $device->lockId,
-            'receiverUsername' => $receiverUsername, //số điện thoại khách thuê
+            'receiverUsername' => $receiverUsername,
             'keyName' => $customer->name,
             'startDate' => $period['start_date'],
             'endDate' => $period['end_date'],
-            'remoteEnable' => 1, //luôn cho phép mở khóa từ xa khi cấp eKey
-            'createUser' => 1, // tự động tạo tài khoản nếu chưa tồn tại
+            'remoteEnable' => 1,
+            'createUser' => 1,
             'date' => round(microtime(true) * 1000),
         ];
     }
 
+    protected function buildGrantCardAccessPayload($payloadSource, $device): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Dữ liệu cấp thẻ từ không hợp lệ, dữ liệu là mảng [customer, connection, contract].');
+        }
+
+        $customer = $payloadSource['customer'] ?? null;
+        $connection = $payloadSource['connection'] ?? null;
+        $contract = $payloadSource['contract'] ?? null;
+        $credentialNumber = $payloadSource['credential_number'] ?? null;
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        if (!$customer) {
+            throw new InvalidArgumentException('Không tìm thấy khách thuê để cấp thẻ từ.');
+        }
+
+        if (!$contract || !$contract->start_date || !$contract->end_date) {
+            throw new InvalidArgumentException('Hợp đồng cần có start_date và end_date để cấp thẻ từ.');
+        }
+
+        if (blank($credentialNumber)) {
+            throw new InvalidArgumentException('Thiếu credential_number để cấp thẻ từ.');
+        }
+
+        $period = $this->buildContractPeriod($contract);
+        Log::info('Calculated access period for TTLock card', $period);
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'cardNumber' => (string) $credentialNumber,
+            'cardName' => $customer->name,
+            'startDate' => $period['start_date'],
+            'endDate' => $period['end_date'],
+            'addType' => 2,
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildContractPeriod($contract): array
+    {
+        return [
+            'start_date' => $contract->start_date->startOfDay()->timestamp * 1000,
+            'end_date' => $contract->end_date->endOfDay()->timestamp * 1000,
+        ];
+    }
 
     /**
      * Build payload đúng chuẩn của TTLock để gọi API oauth2/token.
      *
-     * @param mixed $owner Nguồn dữ liệu chứa tài khoản TTLock cần lấy access token.
+     * @param mixed $credentials Nguồn dữ liệu chứa tài khoản TTLock cần lấy access token.
      * @return array Payload cuối cùng theo đúng format TTLock yêu cầu.
      */
     protected function buildAccessTokenPayload($credentials): array
@@ -369,9 +440,9 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
-    public function revokeAccess($customer, $device)
+    public function revokeAccess($payloadSource, $device)
     {
-        $payload = $this->buildDeleteKeyPayload($customer);
+        $payload = $this->buildDeleteKeyPayload($payloadSource);
 
         $response = Http::asForm()->post(
             rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/key/delete',
@@ -379,7 +450,7 @@ class TTLockService implements SmartLockInterface
         );
 
         $responseData = $response->json();
-        Log::info('TTLock delete key response', ['response' => $responseData]);
+        Log::info('TTLock revoke access response', ['response' => $responseData]);
 
         $isSuccess = $response->successful()
             && is_array($responseData)
@@ -399,7 +470,7 @@ class TTLockService implements SmartLockInterface
     protected function buildDeleteKeyPayload($payloadSource): array
     {
         if (!is_array($payloadSource)) {
-            throw new InvalidArgumentException('Du lieu thu hoi eKey khong hop le, du lieu la mang [connection, smart_lock, contract, customer].');
+            throw new InvalidArgumentException('Dữ liệu thu hồi eKey không hợp lệ, dữ liệu là mảng [connection, smart_lock, contract, customer].');
         }
 
         $connection = $payloadSource['connection'] ?? null;

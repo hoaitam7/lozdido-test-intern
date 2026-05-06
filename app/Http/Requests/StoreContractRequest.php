@@ -9,6 +9,7 @@ use App\Repositories\Interfaces\CustomerRepositoryInterface;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreContractRequest extends FormRequest
 {
@@ -95,6 +96,9 @@ class StoreContractRequest extends FormRequest
                 Customer::STATUS_INACTIVE,
             ])],
             'grant_smart_lock_access' => 'nullable|boolean',
+            'grant_access_ekey' => 'nullable|boolean',
+            'grant_access_card' => 'nullable|boolean',
+            'credential_number' => 'nullable|string|max:100',
             'start_date' => [
                 'required',
                 'date',
@@ -151,6 +155,29 @@ class StoreContractRequest extends FormRequest
             'status.in' => 'Trạng thái hợp đồng không hợp lệ.',
         ];
     }
+
+    public function withValidator(Validator $validator)
+    {
+        $validator->after(function (Validator $validator) {
+            $grantSmartLockAccess = filter_var(
+                $this->input('grant_smart_lock_access', true),
+                FILTER_VALIDATE_BOOLEAN,
+                FILTER_NULL_ON_FAILURE
+            );
+
+            if ($grantSmartLockAccess === false) {
+                return;
+            }
+
+            if ($this->boolean('grant_access_card') && blank($this->input('credential_number'))) {
+                $validator->errors()->add(
+                    'credential_number',
+                    'Vui lòng nhập credential_number khi cấp quyền thẻ từ.'
+                );
+            }
+        });
+    }
+
     protected function normalizeVietnameseDate($value)
     {
         if (!$this->isVietnameseDateFormat($value)) {
