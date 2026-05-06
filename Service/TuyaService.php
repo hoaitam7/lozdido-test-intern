@@ -19,12 +19,6 @@ class TuyaService implements SmartLockInterface
         $this->config = $config;
     }
 
-    /**
-     * Placeholder cho flow đăng ký tài khoản smart lock của householder bên Tuya.
-     *
-     * @param array $data Dữ liệu đầu vào dùng cho flow đăng ký householder bên Tuya.
-     * @return array Kết quả tạm thời để đánh dấu flow này chưa được triển khai.
-     */
     public function registerHouseholder(array $data): array
     {
         return [

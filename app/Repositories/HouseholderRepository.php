@@ -23,14 +23,4 @@ class HouseholderRepository implements HouseholderRepositoryInterface
         return Householder::where('email', $email)->first();
     }
 
-    public function updateSmartLockAccount(int $householderId, array $smartLockAccount): Householder
-    {
-        $householder = Householder::findOrFail($householderId);
-
-        $householder->update([
-            'smartlock_account' => $smartLockAccount,
-        ]);
-
-        return $householder->fresh();
-    }
 }
