@@ -8,6 +8,7 @@ use App\Repositories\Interfaces\CustomerRepositoryInterface;
 use App\Repositories\Interfaces\RoomRepositoryInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreCustomerRequest extends FormRequest
 {
@@ -90,10 +91,35 @@ class StoreCustomerRequest extends FormRequest
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
             'grant_smart_lock_access' => 'nullable|boolean',
+            'grant_access_ekey' => 'nullable|boolean',
+            'grant_access_card' => 'nullable|boolean',
+            'credential_number' => 'nullable|string|max:100',
             'status' => ['nullable', Rule::in([
                 Customer::STATUS_ACTIVE,
                 Customer::STATUS_INACTIVE,
             ])],
         ];
+    }
+
+    public function withValidator(Validator $validator)
+    {
+        $validator->after(function (Validator $validator) {
+            $grantSmartLockAccess = filter_var(
+                $this->input('grant_smart_lock_access', true),
+                FILTER_VALIDATE_BOOLEAN,
+                FILTER_NULL_ON_FAILURE
+            );
+
+            if ($grantSmartLockAccess === false) {
+                return;
+            }
+
+            if ($this->boolean('grant_access_card') && blank($this->input('credential_number'))) {
+                $validator->errors()->add(
+                    'credential_number',
+                    'Vui lòng nhập credential_number khi cấp quyền thẻ từ.'
+                );
+            }
+        });
     }
 }
