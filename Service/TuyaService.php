@@ -8,12 +8,6 @@ class TuyaService implements SmartLockInterface
 {
     protected $config;
 
-    /**
-     * Khởi tạo service Tuya với cấu hình hệ thống.
-     *
-     * @param array $config Cấu hình dùng chung của Tuya như base_url, client_id, client_secret.
-     * @return void
-     */
     public function __construct(array $config = [])
     {
         $this->config = $config;
@@ -34,12 +28,6 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
-    /**
-     * Placeholder cho flow lấy access token cloud bên Tuya.
-     *
-     * @param mixed $owner Nguồn dữ liệu chứa tài khoản smart lock cần lấy token.
-     * @return array Kết quả tạm thời để đánh dấu flow này chưa được triển khai.
-     */
     public function getAccessToken($owner): array
     {
         return [
@@ -143,12 +131,6 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
-    /**
-     * Placeholder cho flow tạo account customer bên Tuya.
-     *
-     * @param mixed $customer Thông tin customer dùng cho flow tạo account.
-     * @return array Kết quả tạm thời để đánh dấu flow này chưa được triển khai.
-     */
     public function createAccount($customer)
     {
         return [
@@ -159,13 +141,6 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
-    /**
-     * Placeholder cho flow cấp quyền mở khóa bên Tuya.
-     *
-     * @param mixed $customer Thông tin customer cần được cấp quyền.
-     * @param mixed $device Thông tin thiết bị smart lock cần cấp quyền.
-     * @return array Dữ liệu tạm thời phục vụ định nghĩa flow sau này.
-     */
     public function grantAccess($customer, $device)
     {
         return [
@@ -177,13 +152,21 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
-    /**
-     * Placeholder cho flow thu hồi quyền mở khóa bên Tuya.
-     *
-     * @param mixed $customer Thông tin customer cần bị thu hồi quyền.
-     * @param mixed $device Thông tin thiết bị smart lock cần thu hồi quyền.
-     * @return array Dữ liệu tạm thời phục vụ định nghĩa flow sau này.
-     */
+    public function grantCardAccess($customer, $device)
+    {
+        return [];
+    }
+
+    public function freezeCardAccess($customer, $device)
+    {
+        return [];
+    }
+
+    public function unfreezeCardAccess($customer, $device)
+    {
+        return [];
+    }
+
     public function revokeAccess($customer, $device)
     {
         return [
