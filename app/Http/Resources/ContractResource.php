@@ -30,9 +30,27 @@ class ContractResource extends JsonResource
             'deposit' => $this->deposit !== null ? (float) $this->deposit : null,
             'price' => $this->price !== null ? (float) $this->price : null,
             'monthly_rent' => $this->monthly_rent !== null ? (float) $this->monthly_rent : null,
+            'smart_lock_passcode' => $this->formatSmartLockPasscode(),
             'status' => $this->status,
             'created_at' => $this->formatCreatedAt(),
             'updated_at' => $this->formatUpdatedAt(),
+        ];
+    }
+
+    protected function formatSmartLockPasscode()
+    {
+        $result = $this->resource->smart_lock_passcode ?? null;
+
+        if (!is_array($result)) {
+            return null;
+        }
+
+        return [
+            'success' => (bool) ($result['success'] ?? false),
+            'message' => $result['message'] ?? null,
+            'passcode' => $result['passcode'] ?? null,
+            'keyboard_pwd_id' => $result['keyboard_pwd_id'] ?? null,
+            'provider_response' => $result['provider_response'] ?? [],
         ];
     }
 }

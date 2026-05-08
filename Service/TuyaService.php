@@ -177,6 +177,22 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
+    public function grantPasscodeAccess($customer, $device)
+    {
+        return [
+            'provider' => 'tuya',
+            'action' => 'grant_passcode_access',
+            'payload' => $customer,
+            'device' => $device,
+            'message' => 'TODO: define Tuya passcode flow later.',
+            'success' => false,
+            'status_code' => 501,
+            'response' => [
+                'errmsg' => 'Tuya passcode is not implemented yet.',
+            ],
+        ];
+    }
+
     /**
      * Placeholder cho flow thu hồi quyền mở khóa bên Tuya.
      *

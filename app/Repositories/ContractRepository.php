@@ -4,10 +4,12 @@ namespace App\Repositories;
 
 use App\Events\CustomerEkeyRequested;
 use App\Events\CustomerCardRequested;
+use App\Events\CustomerPasscodeRequested;
 use App\Events\SmartLockAccessRevocationRequested;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Room;
+use App\Models\SmartLock;
 use App\Repositories\Interfaces\ContractRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -127,6 +129,21 @@ class ContractRepository implements ContractRepositoryInterface
                     (string) $data['credential_number']
                 ));
             }
+
+            // add passcode access
+            $grantAccessPasscode = array_key_exists('grant_access_passcode', $data)
+                ? (bool) $data['grant_access_passcode']
+                : true;
+
+            if ($grantAccessPasscode) {
+                event(new CustomerPasscodeRequested(
+                    $contract->primaryCustomer,
+                    'ttlock',
+                    $contract
+                ));
+
+                $contract->smart_lock_passcode = $this->resolvePasscodeInfo($contract);
+            }
         }
         return $contract;
     }
@@ -186,5 +203,25 @@ class ContractRepository implements ContractRepositoryInterface
         }
 
         return $contract;
+    }
+
+    protected function resolvePasscodeInfo(Contract $contract): ?array
+    {
+        $passcode = SmartLock::where('customer_id', $contract->customer_id)
+            ->where('unlock_type', SmartLock::UNLOCK_TYPE_PASSCODE)
+            ->where('status', SmartLock::STATUS_ACTIVE)
+            ->latest('id')
+            ->first();
+
+        if (!$passcode) {
+            return null;
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Tạo passcode cho khách thuê thành công.',
+            'passcode' => $passcode->credential_number,
+            'keyboard_pwd_id' => $passcode->key_id,
+        ];
     }
 }
