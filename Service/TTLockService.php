@@ -262,6 +262,36 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    public function grantTemporaryPasscode($payloadSource, $device)
+    {
+        $payload = $this->buildTemporaryPasscodePayload($payloadSource, $device);
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/keyboardPwd/add',
+            $payload
+        );
+
+        $responseData = $response->json();
+        Log::info('TTLock grant temporary passcode response', [
+            'response' => $responseData,
+        ]);
+
+        if (is_array($responseData) && !empty($responseData['keyboardPwdId'])) {
+            $responseData['keyboardPwd'] = $payload['keyboardPwd'];
+        }
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'grant_temporary_passcode',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $response->successful()
+                && is_array($responseData)
+                && !empty($responseData['keyboardPwdId']),
+        ];
+    }
+
     protected function shouldRetryPasscodePeriod($responseData, int $attempts): bool
     {
         return $attempts < 6
@@ -426,6 +456,39 @@ class TTLockService implements SmartLockInterface
             'keyboardPwdName' => $customer->name,
             'startDate' => $period['start_date'],
             'endDate' => $period['end_date'],
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildTemporaryPasscodePayload($payloadSource, $device): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Dữ liệu cấp passcode 24 giờ không hợp lệ, dữ liệu là mảng [connection, name].');
+        }
+
+        $connection = $payloadSource['connection'] ?? null;
+        $name = $payloadSource['name'] ?? 'Passcode 24 giờ';
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        $startDate = now();
+        $endDate = $startDate->copy()->addDay();
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'keyboardPwd' => (string) random_int(100000, 999999),
+            'keyboardPwdName' => $name,
+            'startDate' => $startDate->timestamp * 1000,
+            'endDate' => $endDate->timestamp * 1000,
+            'addType' => 2,
             'date' => round(microtime(true) * 1000),
         ];
     }

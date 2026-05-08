@@ -63,6 +63,8 @@ interface SmartLockInterface
 
     public function grantPasscodeAccess($customer, $device);
 
+    public function grantTemporaryPasscode($payloadSource, $device);
+
     /**
      * Thu hồi quyền mở khóa của customer trên một thiết bị cụ thể.
      *
