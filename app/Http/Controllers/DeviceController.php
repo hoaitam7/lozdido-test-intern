@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AssignDeviceToBlockRequest;
 use App\Http\Requests\AssignDeviceToRoomRequest;
+use App\Http\Requests\SyncSelectedDevicesRequest;
 use App\Http\Resources\DeviceResource;
 use App\Repositories\Interfaces\BlockRepositoryInterface;
 use App\Repositories\Interfaces\DeviceRepositoryInterface;
@@ -51,44 +52,102 @@ class DeviceController extends Controller
         );
     }
 
-    public function sync(Request $request, string $provider)
+
+
+
+    // lấy danh sách thiết bị từ TTLOCK để chủ nhà xem và chọn trước khi đồng bộ vào db nội bộ
+    public function discover(Request $request, string $provider)
     {
         $householder = $request->user();
+        $result = $this->listProviderDevices($householder->id, $provider);
 
-        $connection = $this->deviceRepository->findConnection($householder->id, $provider);
-
-        if (!$connection) {
-            return $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi đồng bộ thiết bị.', [], 422);
+        if (!$result['success']) {
+            return $result['response'];
         }
 
-        try {
-            $result = SmartLockFactory::make($provider)->listDevices($connection);
-        } catch (InvalidArgumentException $exception) {
-            return $this->sendError($exception->getMessage(), [], 400);
+        $providerDevices = collect($result['result']['devices'] ?? []);
+        $existingDevices = $this->deviceRepository->findByLockIds(
+            $householder->id,
+            $provider,
+            $providerDevices->pluck('lockId')->filter()->all()
+        )->keyBy('lockId');
+
+        $devices = $providerDevices->map(function ($device) use ($existingDevices) {
+            $existingDevice = $existingDevices->get($device['lockId']);
+
+            return [
+                'lockId' => $device['lockId'],
+                'device_name' => $device['device_name'],
+                'already_synced' => (bool) $existingDevice,
+                'device_id' => $existingDevice->id ?? null,
+                'block_id' => $existingDevice->block_id ?? null,
+                'room_id' => $existingDevice->room_id ?? null,
+                'status' => $existingDevice->status ?? null,
+            ];
+        })->values();
+
+        return $this->sendResponse([
+            'provider' => $provider,
+            'devices' => $devices,
+            'provider_response' => $result['result']['response'] ?? [],
+        ], 'Lấy danh sách thiết bị smart lock thành công.');
+    }
+
+    /// đồng bộ các thiết bị được chủ nhà chọn vào db nội bộ
+    public function syncSelected(SyncSelectedDevicesRequest $request, string $provider)
+    {
+        $householder = $request->user();
+        $result = $this->listProviderDevices($householder->id, $provider);
+
+        if (!$result['success']) {
+            return $result['response'];
         }
 
-        if (empty($result['success'])) {
-            $statusCode = (int) ($result['status_code'] ?? 400);
+        $selectedLockIds = collect($request->input('lock_ids', []))
+            ->map(function ($lockId) {
+                return (string) $lockId;
+            })
+            ->unique()
+            ->values();
 
+        $selectedDevices = collect($result['result']['devices'] ?? [])
+            ->filter(function ($device) use ($selectedLockIds) {
+                return $selectedLockIds->contains((string) ($device['lockId'] ?? ''));
+            })
+            ->values();
+
+        $availableLockIds = $selectedDevices->pluck('lockId')->map(function ($lockId) {
+            return (string) $lockId;
+        });
+
+        $missingLockIds = $selectedLockIds
+            ->reject(function ($lockId) use ($availableLockIds) {
+                return $availableLockIds->contains($lockId);
+            })
+            ->values();
+
+        if ($missingLockIds->isNotEmpty()) {
             return $this->sendError(
-                $result['response']['errmsg'] ?? $result['message'] ?? 'Đồng bộ thiết bị smart lock thất bại.',
-                $result['response'] ?? [],
-                $statusCode >= 400 ? $statusCode : 400
+                'Một số thiết bị bạn chọn không còn tồn tại trên TTLock hoặc không thuộc tài khoản hiện tại.',
+                [
+                    'lock_ids' => $missingLockIds,
+                ],
+                422
             );
         }
 
         $syncedDevices = $this->deviceRepository->syncDevices(
             $householder->id,
             $provider,
-            $result['devices'] ?? []
+            $selectedDevices->all()
         );
 
         return $this->sendResponse([
             'provider' => $provider,
             'synced_count' => $syncedDevices->count(),
             'devices' => DeviceResource::collection($syncedDevices),
-            'provider_response' => $result['response'] ?? [],
-        ], 'Đồng bộ thiết bị smart lock thành công.');
+            'provider_response' => $result['result']['response'] ?? [],
+        ], 'Đồng bộ các thiết bị được chọn thành công.');
     }
 
     public function assignBlock(AssignDeviceToBlockRequest $request, string $provider, $deviceId)
@@ -163,5 +222,44 @@ class DeviceController extends Controller
             new DeviceResource($device),
             'Gán thiết bị vào room thành công.'
         );
+    }
+
+    protected function listProviderDevices(int $householderId, string $provider): array
+    {
+        $connection = $this->deviceRepository->findConnection($householderId, $provider);
+
+        if (!$connection) {
+            return [
+                'success' => false,
+                'response' => $this->sendError('Chưa có access token smart lock. Vui lòng lấy token trước khi đồng bộ thiết bị.', [], 422),
+            ];
+        }
+
+        try {
+            $result = SmartLockFactory::make($provider)->listDevices($connection);
+        } catch (InvalidArgumentException $exception) {
+            return [
+                'success' => false,
+                'response' => $this->sendError($exception->getMessage(), [], 400),
+            ];
+        }
+
+        if (empty($result['success'])) {
+            $statusCode = (int) ($result['status_code'] ?? 400);
+
+            return [
+                'success' => false,
+                'response' => $this->sendError(
+                    $result['response']['errmsg'] ?? $result['message'] ?? 'Lấy danh sách thiết bị smart lock thất bại.',
+                    $result['response'] ?? [],
+                    $statusCode >= 400 ? $statusCode : 400
+                ),
+            ];
+        }
+
+        return [
+            'success' => true,
+            'result' => $result,
+        ];
     }
 }

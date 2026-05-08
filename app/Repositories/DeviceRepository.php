@@ -53,6 +53,19 @@ class DeviceRepository implements DeviceRepositoryInterface
         })->values();
     }
 
+    public function findByLockIds(int $householderId, string $provider, array $lockIds)
+    {
+        if (empty($lockIds)) {
+            return collect();
+        }
+
+        return Device::where('householder_id', $householderId)
+            ->where('provider', $provider)
+            ->whereIn('lockId', $lockIds)
+            ->where('status', '!=', Device::STATUS_DELETED)
+            ->get();
+    }
+
     public function findActiveDevice(int $deviceId, int $householderId, string $provider)
     {
         return Device::where('id', $deviceId)
