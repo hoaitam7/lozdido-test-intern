@@ -223,6 +223,83 @@ class TTLockService implements SmartLockInterface
         ];
     }
 
+    public function grantPasscodeAccess($payloadSource, $device)
+    {
+        $payload = $this->buildGrantPasscodeAccessPayload($payloadSource, $device);
+        $attempts = 0;
+
+        do {
+            $response = Http::asForm()->post(
+                rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/keyboardPwd/get',
+                $payload
+            );
+
+            $responseData = $response->json();
+            $attempts++;
+
+            if (!$this->shouldRetryPasscodePeriod($responseData, $attempts)) {
+                break;
+            }
+
+            $payload['startDate'] += 3600000;
+        } while ($payload['startDate'] < $payload['endDate']);
+
+        Log::info('TTLock grant passcode access response', [
+            'attempts' => $attempts,
+            'response' => $responseData,
+        ]);
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'grant_passcode_access',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $response->successful()
+                && is_array($responseData)
+                && !empty($responseData['keyboardPwd'])
+                && !empty($responseData['keyboardPwdId']),
+        ];
+    }
+
+    public function grantTemporaryPasscode($payloadSource, $device)
+    {
+        $payload = $this->buildTemporaryPasscodePayload($payloadSource, $device);
+
+        $response = Http::asForm()->post(
+            rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/keyboardPwd/add',
+            $payload
+        );
+
+        $responseData = $response->json();
+        Log::info('TTLock grant temporary passcode response', [
+            'response' => $responseData,
+        ]);
+
+        if (is_array($responseData) && !empty($responseData['keyboardPwdId'])) {
+            $responseData['keyboardPwd'] = $payload['keyboardPwd'];
+        }
+
+        return [
+            'provider' => 'ttlock',
+            'action' => 'grant_temporary_passcode',
+            'request' => $payload,
+            'response' => is_array($responseData) ? $responseData : [],
+            'status_code' => $response->status(),
+            'success' => $response->successful()
+                && is_array($responseData)
+                && !empty($responseData['keyboardPwdId']),
+        ];
+    }
+
+    protected function shouldRetryPasscodePeriod($responseData, int $attempts): bool
+    {
+        return $attempts < 6
+            && is_array($responseData)
+            && isset($responseData['errcode'])
+            && (int) $responseData['errcode'] === -1026;
+    }
+
     public function unfreezeCardAccess($payloadSource, $device)
     {
         $payload = $this->buildChangeCardPeriodPayload($payloadSource, $device, 'unfreeze');
@@ -325,7 +402,7 @@ class TTLockService implements SmartLockInterface
             throw new InvalidArgumentException('Thiếu credential_number để cấp thẻ từ.');
         }
 
-        $period = $this->buildContractPeriod($contract);
+        $period = $this->buildGatewayCredentialPeriod($contract);
         Log::info('Calculated access period for TTLock card', $period);
 
         return [
@@ -336,6 +413,81 @@ class TTLockService implements SmartLockInterface
             'cardName' => $customer->name,
             'startDate' => $period['start_date'],
             'endDate' => $period['end_date'],
+            'addType' => 2,
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildGrantPasscodeAccessPayload($payloadSource, $device): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Dữ liệu cấp passcode không hợp lệ, dữ liệu là mảng [customer, connection, contract].');
+        }
+
+        $customer = $payloadSource['customer'] ?? null;
+        $connection = $payloadSource['connection'] ?? null;
+        $contract = $payloadSource['contract'] ?? null;
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        if (!$customer) {
+            throw new InvalidArgumentException('Không tìm thấy khách thuê để cấp passcode.');
+        }
+
+        if (!$contract || !$contract->start_date || !$contract->end_date) {
+            throw new InvalidArgumentException('Hợp đồng cần có start_date và end_date để cấp passcode.');
+        }
+
+        $period = $this->buildPasscodeContractPeriod($contract);
+        Log::info('Calculated access period for TTLock passcode', $period);
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'keyboardPwdVersion' => (int) ($payloadSource['keyboard_pwd_version'] ?? 4),
+            'keyboardPwdType' => 3,
+            'keyboardPwdName' => $customer->name,
+            'startDate' => $period['start_date'],
+            'endDate' => $period['end_date'],
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildTemporaryPasscodePayload($payloadSource, $device): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Dữ liệu cấp passcode 24 giờ không hợp lệ, dữ liệu là mảng [connection, name].');
+        }
+
+        $connection = $payloadSource['connection'] ?? null;
+        $name = $payloadSource['name'] ?? 'Passcode 24 giờ';
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        $startDate = now();
+        $endDate = $startDate->copy()->addDay();
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'keyboardPwd' => (string) random_int(100000, 999999),
+            'keyboardPwdName' => $name,
+            'startDate' => $startDate->timestamp * 1000,
+            'endDate' => $endDate->timestamp * 1000,
             'addType' => 2,
             'date' => round(microtime(true) * 1000),
         ];
@@ -387,6 +539,36 @@ class TTLockService implements SmartLockInterface
         return [
             'start_date' => $contract->start_date->startOfDay()->timestamp * 1000,
             'end_date' => $contract->end_date->endOfDay()->timestamp * 1000,
+        ];
+    }
+
+    protected function buildPasscodeContractPeriod($contract): array
+    {
+        $startDate = $contract->start_date->copy()->startOfDay();
+        $today = now()->startOfDay();
+
+        if ($startDate->lt($today)) {
+            $startDate = $today;
+        }
+
+        return [
+            'start_date' => $startDate->timestamp * 1000,
+            'end_date' => $contract->end_date->copy()->addDay()->startOfDay()->timestamp * 1000,
+        ];
+    }
+
+    protected function buildGatewayCredentialPeriod($contract): array
+    {
+        $startDate = $contract->start_date->copy()->startOfDay();
+        $today = now()->startOfDay();
+
+        if ($startDate->lt($today)) {
+            $startDate = $today;
+        }
+
+        return [
+            'start_date' => $startDate->timestamp * 1000,
+            'end_date' => $contract->end_date->copy()->endOfDay()->timestamp * 1000,
         ];
     }
 
@@ -540,6 +722,9 @@ class TTLockService implements SmartLockInterface
         if ($unlockType === SmartLock::UNLOCK_TYPE_CARD) {
             $payload = $this->buildDeleteCardPayload($payloadSource, $device);
             $endpoint = '/v3/identityCard/delete';
+        } elseif ($unlockType === SmartLock::UNLOCK_TYPE_PASSCODE) {
+            $payload = $this->buildDeletePasscodePayload($payloadSource, $device);
+            $endpoint = '/v3/keyboardPwd/delete';
         } else {
             $payload = $this->buildDeleteKeyPayload($payloadSource);
             $endpoint = '/v3/key/delete';
@@ -556,19 +741,50 @@ class TTLockService implements SmartLockInterface
             'response' => $responseData,
         ]);
 
-        $isSuccess = $response->successful()
-            && is_array($responseData)
-            && isset($responseData['errcode'])
-            && (int) $responseData['errcode'] === 0;
+        if ($unlockType === SmartLock::UNLOCK_TYPE_PASSCODE && !$this->isSuccessfulProviderResponse($response, $responseData)) {
+            $fallbackPayload = $this->buildExpirePasscodePayload($payloadSource, $device);
+            $fallbackResponse = Http::asForm()->post(
+                rtrim($this->config['base_url'] ?? 'https://euapi.ttlock.com', '/') . '/v3/keyboardPwd/change',
+                $fallbackPayload
+            );
+            $fallbackResponseData = $fallbackResponse->json();
+
+            Log::info('TTLock expire passcode fallback response', [
+                'response' => $fallbackResponseData,
+            ]);
+
+            if ($this->isSuccessfulProviderResponse($fallbackResponse, $fallbackResponseData)) {
+                return [
+                    'provider' => 'ttlock',
+                    'action' => 'expire_passcode_access',
+                    'request' => $fallbackPayload,
+                    'response' => is_array($fallbackResponseData) ? $fallbackResponseData : [],
+                    'status_code' => $fallbackResponse->status(),
+                    'success' => true,
+                ];
+            }
+        }
+
+        $isSuccess = $this->isSuccessfulProviderResponse($response, $responseData);
 
         return [
             'provider' => 'ttlock',
-            'action' => $unlockType === SmartLock::UNLOCK_TYPE_CARD ? 'revoke_card_access' : 'revoke_access',
+            'action' => $unlockType === SmartLock::UNLOCK_TYPE_CARD
+                ? 'revoke_card_access'
+                : ($unlockType === SmartLock::UNLOCK_TYPE_PASSCODE ? 'revoke_passcode_access' : 'revoke_access'),
             'request' => $payload,
             'response' => is_array($responseData) ? $responseData : [],
             'status_code' => $response->status(),
             'success' => $isSuccess,
         ];
+    }
+
+    protected function isSuccessfulProviderResponse($response, $responseData): bool
+    {
+        return $response->successful()
+            && is_array($responseData)
+            && isset($responseData['errcode'])
+            && (int) $responseData['errcode'] === 0;
     }
 
     protected function buildDeleteKeyPayload($payloadSource): array
@@ -623,6 +839,55 @@ class TTLockService implements SmartLockInterface
             'lockId' => (int) $device->lockId,
             'cardId' => (int) $smartLock->key_id,
             'deleteType' => 2,
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildDeletePasscodePayload($payloadSource, $device): array
+    {
+        if (!is_array($payloadSource)) {
+            throw new InvalidArgumentException('Dữ liệu thu hồi passcode không hợp lệ, dữ liệu là mảng [connection, smart_lock, contract, customer].');
+        }
+
+        $connection = $payloadSource['connection'] ?? null;
+        $smartLock = $payloadSource['smart_lock'] ?? null;
+
+        if (!$connection instanceof IotConnection || empty($connection->access_token)) {
+            throw new InvalidArgumentException('TTLock connection token not found.');
+        }
+
+        if (!$device instanceof Device || empty($device->lockId)) {
+            throw new InvalidArgumentException('TTLock device lockId not found.');
+        }
+
+        if (!$smartLock || empty($smartLock->key_id)) {
+            throw new InvalidArgumentException('TTLock keyboardPwdId not found on smart lock record.');
+        }
+
+        return [
+            'clientId' => $this->config['client_id'] ?? null,
+            'accessToken' => $connection->access_token,
+            'lockId' => (int) $device->lockId,
+            'keyboardPwdId' => (int) $smartLock->key_id,
+            'deleteType' => 2,
+            'date' => round(microtime(true) * 1000),
+        ];
+    }
+
+    protected function buildExpirePasscodePayload($payloadSource, $device): array
+    {
+        $payload = $this->buildDeletePasscodePayload($payloadSource, $device);
+        $currentHour = now()->startOfHour();
+
+        return [
+            'clientId' => $payload['clientId'],
+            'accessToken' => $payload['accessToken'],
+            'lockId' => $payload['lockId'],
+            'keyboardPwdId' => $payload['keyboardPwdId'],
+            'keyboardPwdName' => 'Expired passcode',
+            'startDate' => $currentHour->copy()->subHour()->timestamp * 1000,
+            'endDate' => $currentHour->timestamp * 1000,
+            'changeType' => 2,
             'date' => round(microtime(true) * 1000),
         ];
     }

@@ -61,6 +61,9 @@ interface SmartLockInterface
      */
     public function grantAccess($customer, $device);
 
+    public function grantPasscodeAccess($customer, $device);
+
+    public function grantTemporaryPasscode($payloadSource, $device);
     public function grantCardAccess($customer, $device);
 
     public function freezeCardAccess($customer, $device);

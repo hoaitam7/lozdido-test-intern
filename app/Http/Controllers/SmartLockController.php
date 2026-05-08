@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GrantHouseholderPasscodeRequest;
 use App\Http\Requests\RegisterSmartLockAccountRequest;
 use App\Http\Resources\DeviceResource;
 use App\Http\Resources\SmartLockConnectionResource;
@@ -10,6 +11,7 @@ use App\Models\Contract;
 use App\Models\IotConnection;
 use App\Models\SmartLock;
 use App\Repositories\Interfaces\DeviceRepositoryInterface;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Service\SmartLockFactory;
@@ -147,6 +149,58 @@ class SmartLockController extends Controller
         return $this->operateCard($request, $provider, (int) $smartLockId, 'unfreeze');
     }
 
+    public function grantHouseholderPasscode(GrantHouseholderPasscodeRequest $request, string $provider, $deviceId)
+    {
+        if ($provider !== 'ttlock') {
+            return $this->sendError('Hiện tại chỉ hỗ trợ tạo passcode 24 giờ cho TTLock.', [], 422);
+        }
+
+        $householderId = $request->user()->id;
+        $device = $this->deviceRepository->findActiveDevice((int) $deviceId, $householderId, $provider);
+
+        if (!$device) {
+            return $this->sendError('Không tìm thấy thiết bị smart lock đang hoạt động thuộc quyền quản lý của bạn.', [], 404);
+        }
+
+        $connection = $this->deviceRepository->findConnection($householderId, $provider);
+
+        if (!$connection) {
+            return $this->sendError('Chưa có access token smart lock. Vui lòng sync token trước khi tạo passcode.', [], 422);
+        }
+
+        try {
+            $result = SmartLockFactory::make($provider)->grantTemporaryPasscode([
+                'connection' => $connection,
+                'name' => $request->input('name', 'Passcode 24 giờ'),
+            ], $device);
+        } catch (InvalidArgumentException $exception) {
+            return $this->sendError($exception->getMessage(), [], 400);
+        }
+
+        if (empty($result['success'])) {
+            $statusCode = (int) ($result['status_code'] ?? 400);
+
+            return $this->sendError(
+                $result['response']['errmsg'] ?? 'Tạo passcode 24 giờ thất bại.',
+                $result['response'] ?? [],
+                $statusCode >= 400 ? $statusCode : 400
+            );
+        }
+
+        $requestPayload = $result['request'] ?? [];
+        $response = $result['response'] ?? [];
+
+        return $this->sendResponse([
+            'provider' => $provider,
+            'device' => new DeviceResource($device),
+            'passcode' => $response['keyboardPwd'] ?? null,
+            'keyboard_pwd_id' => $response['keyboardPwdId'] ?? null,
+            'valid_from' => $this->formatTimestamp($requestPayload['startDate'] ?? null),
+            'valid_to' => $this->formatTimestamp($requestPayload['endDate'] ?? null),
+            'provider_response' => $response,
+        ], 'Tạo passcode 24 giờ thành công.', 201);
+    }
+
     protected function operateLock(Request $request, string $provider, int $deviceId, string $action)
     {
         $householderId = $request->user()->id;
@@ -229,6 +283,16 @@ class SmartLockController extends Controller
             'provider_response' => $result['response'] ?? [],
         ], $action === 'freeze' ? 'Khóa quyền eKey thành công.' : 'Mở khóa quyền eKey thành công.');
     }
+
+    protected function formatTimestamp($timestamp): ?string
+    {
+        if (!$timestamp) {
+            return null;
+        }
+
+        return Carbon::createFromTimestampMs((int) $timestamp)->format('d/m/Y H:i:s');
+    }
+
     protected function operateCard(Request $request, string $provider, int $smartLockId, string $action)
     {
         if ($provider !== 'ttlock') {

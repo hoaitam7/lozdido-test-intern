@@ -46,6 +46,9 @@ Route::middleware('auth:api')->group(function () {
         // Khóa thiết bị smart lock.
         Route::post('{provider}/devices/{deviceId}/lock', [SmartLockController::class, 'lock']);
 
+        // Tạo passcode tạm thời cho chủ trọ trên một thiết bị smart lock.
+        Route::post('{provider}/devices/{deviceId}/passcodes/temporary', [SmartLockController::class, 'grantHouseholderPasscode']);
+
         // Khóa quyền ekey của khách thuê.
         Route::post('{provider}/keys/{keyId}/freeze', [SmartLockController::class, 'freezeKey']);
 

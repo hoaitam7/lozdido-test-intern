@@ -98,6 +98,7 @@ class StoreContractRequest extends FormRequest
             'grant_smart_lock_access' => 'nullable|boolean',
             'grant_access_ekey' => 'nullable|boolean',
             'grant_access_card' => 'nullable|boolean',
+            'grant_access_passcode' => 'nullable|boolean',
             'credential_number' => 'nullable|string|max:100',
             'start_date' => [
                 'required',

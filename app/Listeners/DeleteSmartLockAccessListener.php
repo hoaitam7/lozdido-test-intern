@@ -29,6 +29,7 @@ class DeleteSmartLockAccessListener
             ->whereIn('unlock_type', [
                 SmartLock::UNLOCK_TYPE_EKEY,
                 SmartLock::UNLOCK_TYPE_CARD,
+                SmartLock::UNLOCK_TYPE_PASSCODE,
             ])
             ->get();
 

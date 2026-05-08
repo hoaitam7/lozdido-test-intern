@@ -152,6 +152,45 @@ class TuyaService implements SmartLockInterface
         ];
     }
 
+    public function grantPasscodeAccess($customer, $device)
+    {
+        return [
+            'provider' => 'tuya',
+            'action' => 'grant_passcode_access',
+            'payload' => $customer,
+            'device' => $device,
+            'message' => 'TODO: define Tuya passcode flow later.',
+            'success' => false,
+            'status_code' => 501,
+            'response' => [
+                'errmsg' => 'Tuya passcode is not implemented yet.',
+            ],
+        ];
+    }
+
+    public function grantTemporaryPasscode($payloadSource, $device)
+    {
+        return [
+            'provider' => 'tuya',
+            'action' => 'grant_temporary_passcode',
+            'payload' => $payloadSource,
+            'device' => $device,
+            'message' => 'TODO: define Tuya temporary passcode flow later.',
+            'success' => false,
+            'status_code' => 501,
+            'response' => [
+                'errmsg' => 'Tuya temporary passcode is not implemented yet.',
+            ],
+        ];
+    }
+
+    /**
+     * Placeholder cho flow thu hồi quyền mở khóa bên Tuya.
+     *
+     * @param mixed $customer Thông tin customer cần bị thu hồi quyền.
+     * @param mixed $device Thông tin thiết bị smart lock cần thu hồi quyền.
+     * @return array Dữ liệu tạm thời phục vụ định nghĩa flow sau này.
+     */
     public function grantCardAccess($customer, $device)
     {
         return [];

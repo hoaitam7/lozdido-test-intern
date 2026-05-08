@@ -9,6 +9,7 @@ class SmartLock extends Model
 {
     public const UNLOCK_TYPE_CARD = 'card';
     public const UNLOCK_TYPE_EKEY = 'ekey';
+    public const UNLOCK_TYPE_PASSCODE = 'password';
 
     public const STATUS_ACTIVE = 'active';
     public const STATUS_REVOKED = 'revoked';
