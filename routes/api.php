@@ -31,8 +31,10 @@ Route::middleware('auth:api')->group(function () {
         // Chủ trọ cung cấp username/password tạm thời để đồng bộ access token.
         Route::post('{provider}/sync-token', [SmartLockController::class, 'getConnectionToken']);
 
-        //Đồng bộ thiết bị từ provider về DB nội bộ, sau khi chủ trọ đã kết nối thành công tài khoản smart lock với hệ thống.
-        Route::post('{provider}/devices/sync', [DeviceController::class, 'sync']);
+        // Lấy danh sách thiết bị từ provider để chủ trọ chọn trước khi đồng bộ vào DB nội bộ.
+        Route::post('{provider}/devices/discover', [DeviceController::class, 'discover']);
+        // Chỉ đồng bộ các thiết bị được chủ trọ chọn vào DB nội bộ.
+        Route::post('{provider}/devices/sync-selected', [DeviceController::class, 'syncSelected']);
 
         // Lấy danh sách thiết bị đã đồng bộ trong DB nội bộ.
         Route::get('{provider}/devices', [DeviceController::class, 'index']);
