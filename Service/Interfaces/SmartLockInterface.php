@@ -64,6 +64,11 @@ interface SmartLockInterface
     public function grantPasscodeAccess($customer, $device);
 
     public function grantTemporaryPasscode($payloadSource, $device);
+    public function grantCardAccess($customer, $device);
+
+    public function freezeCardAccess($customer, $device);
+
+    public function unfreezeCardAccess($customer, $device);
 
     /**
      * Thu hồi quyền mở khóa của customer trên một thiết bị cụ thể.

@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Events\CustomerCardRequested;
 use App\Events\CustomerEkeyRequested;
 use App\Events\SmartLockAccessRevocationRequested;
 use App\Models\Contract;
@@ -100,7 +101,22 @@ class CustomerRepository implements CustomerRepositoryInterface
         });
 
         if ($grantSmartLockAccess && $customer->contract) {
-            event(new CustomerEkeyRequested($customer, 'ttlock', $customer->contract));
+            $grantAccessEkey = array_key_exists('grant_access_ekey', $data)
+                ? (bool) $data['grant_access_ekey']
+                : true;
+
+            if ($grantAccessEkey) {
+                event(new CustomerEkeyRequested($customer, 'ttlock', $customer->contract));
+            }
+
+            if (!empty($data['grant_access_card'])) {
+                event(new CustomerCardRequested(
+                    $customer,
+                    'ttlock',
+                    $customer->contract,
+                    (string) ($data['credential_number'] ?? '')
+                ));
+            }
         }
 
         return $customer;
